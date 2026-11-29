@@ -208,7 +208,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList
             if (metadata.Tags)
                 item.Tags = NormalizeStringArray(Anime.Tags);
 
-            if (metadata.TrailerUrl)
+            if (metadata.TrailerUrl && !string.IsNullOrEmpty(Anime.TrailerUrl))
                 item.AddTrailerUrl(Anime.TrailerUrl);
 
             if (!string.IsNullOrEmpty(Anime.MalId.ToString()))
