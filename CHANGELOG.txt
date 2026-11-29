@@ -1,5 +1,6 @@
-225bf3c Oops Manga Provider id
+a0cb3dd Fix System.ArgumentNullException when scanning a series with no trailer url
+f6dd9d9 Remove Unnecessary Dependencies
 
-- Forgot to set manga provider id
+- Delete Microsoft Extension package dependencies
 
-405e4fa Update manifest
+846859a Update manifest
