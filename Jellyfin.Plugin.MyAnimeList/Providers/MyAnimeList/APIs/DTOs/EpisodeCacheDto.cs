@@ -69,8 +69,11 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.DTOs
             if (string.IsNullOrWhiteSpace(existing.Url))
                 existing.Url = detailed.Url;
 
-            existing.RunTimeTicks = detailed.RunTimeTicks;
-            existing.Synopsis = detailed.Synopsis;
+            if (detailed.RunTimeTicks.HasValue)
+                existing.RunTimeTicks = detailed.RunTimeTicks;
+
+            if (!string.IsNullOrWhiteSpace(detailed.Synopsis))
+                existing.Synopsis = detailed.Synopsis;
             return existing;
         }
     }

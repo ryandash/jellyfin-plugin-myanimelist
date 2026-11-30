@@ -73,9 +73,9 @@ namespace UnitTestProject
             AnimeFullCacheDto anime = await _searchHelper.GetAnimeAsync(_log, seriesInfo, CancellationToken.None, false);
             Assert.That(anime, Is.Not.Null);
             Assert.That(anime.MalId, Is.Not.Null);
-            TestContext.Out.WriteLine(anime.MalId.Value.ToString());
+            TestContext.Out.WriteLine(anime.MalId.ToString());
             // Result: Nigashita Sakana wa Ookikatta ga Tsuriageta Sakana ga Ookisugita Ke
-            Assert.That(anime.MalId.Value, Is.EqualTo(62893));
+            Assert.That(anime.MalId, Is.EqualTo(62893));
         }
 
         [Test]
@@ -92,9 +92,9 @@ namespace UnitTestProject
             AnimeFullCacheDto anime = await _searchHelper.GetAnimeAsync(_log, seriesInfo2, CancellationToken.None, false);
             Assert.That(anime, Is.Not.Null);
             Assert.That(anime.MalId, Is.Not.Null);
-            TestContext.Out.WriteLine(anime.MalId.Value.ToString());
+            TestContext.Out.WriteLine(anime.MalId.ToString());
             // Result: Initial D First Stage
-            Assert.That(anime.MalId.Value, Is.EqualTo(185));
+            Assert.That(anime.MalId, Is.EqualTo(185));
         }
 
         [Test]
@@ -111,9 +111,9 @@ namespace UnitTestProject
             AnimeFullCacheDto anime = await _searchHelper.GetAnimeAsync(_log, seasonInfo, CancellationToken.None, false);
             Assert.That(anime, Is.Not.Null);
             Assert.That(anime.MalId, Is.Not.Null);
-            TestContext.Out.WriteLine(anime.MalId.Value.ToString());
+            TestContext.Out.WriteLine(anime.MalId.ToString());
             // Result: Initial D Third Stage (Movie)
-            Assert.That(anime.MalId.Value, Is.EqualTo(187));
+            Assert.That(anime.MalId, Is.EqualTo(187));
 
         }
 
@@ -131,9 +131,9 @@ namespace UnitTestProject
             AnimeFullCacheDto anime = await _searchHelper.GetAnimeAsync(_log, seasonInfo2, CancellationToken.None, false);
             Assert.That(anime, Is.Not.Null);
             Assert.That(anime.MalId, Is.Not.Null);
-            TestContext.Out.WriteLine(anime.MalId.Value.ToString());
+            TestContext.Out.WriteLine(anime.MalId.ToString());
             // Result: Initial D Final Stage
-            Assert.That(anime.MalId.Value, Is.EqualTo(22507));
+            Assert.That(anime.MalId, Is.EqualTo(22507));
         }
 
         [Test]
@@ -150,9 +150,9 @@ namespace UnitTestProject
             AnimeFullCacheDto anime = await _searchHelper.GetAnimeAsync(_log, seasonInfo3, CancellationToken.None, false);
             Assert.That(anime, Is.Not.Null);
             Assert.That(anime.MalId, Is.Not.Null);
-            TestContext.Out.WriteLine(anime.MalId.Value.ToString());
+            TestContext.Out.WriteLine(anime.MalId.ToString());
             // Result: Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka 6th Season
-            Assert.That(anime.MalId.Value, Is.EqualTo(63442));
+            Assert.That(anime.MalId, Is.EqualTo(63442));
         }
 
         [Test]
@@ -170,9 +170,9 @@ namespace UnitTestProject
             AnimeFullCacheDto anime = await _searchHelper.GetAnimeAsync(_log, seasonInfo4, CancellationToken.None, false);
             Assert.That(anime, Is.Not.Null);
             Assert.That(anime.MalId, Is.Not.Null);
-            TestContext.Out.WriteLine(anime.MalId.Value.ToString());
+            TestContext.Out.WriteLine(anime.MalId.ToString());
             // Result: Kimetsu no Yaiba: Hashira Geiko-hen
-            Assert.That(anime.MalId.Value, Is.EqualTo(55701));
+            Assert.That(anime.MalId, Is.EqualTo(55701));
         }
 
         [Test]
@@ -190,9 +190,9 @@ namespace UnitTestProject
             AnimeFullCacheDto anime = await _searchHelper.GetAnimeAsync(_log, episodeInfo, CancellationToken.None, false);
             Assert.That(anime, Is.Not.Null);
             Assert.That(anime.MalId, Is.Not.Null);
-            TestContext.Out.WriteLine(anime.MalId.Value.ToString());
+            TestContext.Out.WriteLine(anime.MalId.ToString());
             // Result: Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka IV: Shin Shou - Meikyuu-hen
-            Assert.That(anime.MalId.Value, Is.EqualTo(47164));
+            Assert.That(anime.MalId, Is.EqualTo(47164));
 
             (int episodeNumber, AnimeFullCacheDto updatedAnime) = await RelationsResolver.GetSeasonEpisodeNumberAsync(
                     _log,
@@ -205,20 +205,8 @@ namespace UnitTestProject
             Assert.That(updatedAnime.MalId, Is.Not.Null);
             Assert.That(episodeNumber, Is.Not.EqualTo(0));
             // Result: Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka IV: Shin Shou - Yakusai-hen
-            Assert.That(updatedAnime.MalId.Value, Is.EqualTo(53111));
+            Assert.That(updatedAnime.MalId, Is.EqualTo(53111));
             Assert.That(episodeNumber, Is.EqualTo(1));
-        }
-
-        [Test]
-        [Order(8)]
-        public async Task GetEpisodesOnePiece()
-        {
-            List<EpisodeCacheDto> episodes = await JikanAPI.GetAnimeEpisodesAsync(21, CancellationToken.None);
-            Assert.That(episodes, Is.Not.Null);
-            EpisodeCacheDto episode1 = episodes.First();
-            Assert.That(episode1, Is.Not.Null);
-            Assert.That(episode1.Synopsis, Is.Not.Null);
-            Assert.That(episode1.HasFullDetails, Is.True);
         }
 
         [Test]

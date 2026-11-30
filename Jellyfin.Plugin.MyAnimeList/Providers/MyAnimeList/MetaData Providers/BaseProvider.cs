@@ -49,13 +49,8 @@ public abstract class BaseProvider<TItem, TInfo> : IRemoteMetadataProvider<TItem
         var media = new AnimeObject
         {
             Anime = anime,
-            Characters = await JikanAPI.GetAnimeCharactersAsync(anime.MalId!.Value, cancellationToken).ConfigureAwait(false)
+            Characters = ShouldLoadPeople(info) ? await JikanAPI.GetAnimeCharactersAsync(anime.MalId!.Value, cancellationToken).ConfigureAwait(false) : []
         };
-
-        if (info is SeasonInfo)
-        {
-            _ = await JikanAPI.GetAnimeEpisodesAsync(anime.MalId!.Value, cancellationToken).ConfigureAwait(false);
-        }
 
         var result = new MetadataResult<TItem>
         {

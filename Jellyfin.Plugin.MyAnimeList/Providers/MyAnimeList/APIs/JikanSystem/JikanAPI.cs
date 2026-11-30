@@ -174,7 +174,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         }
 
         // Handles fetching data with caching and in-flight request deduplication
-        private static async Task<TCache> GetOrFetchAsync<TApi, TCache>(string key, string url, Func<Task<TApi>> fetch, Func<TApi, TCache> normalize, bool ignoreCache = false) where TCache : class
+        private static async Task<TCache> GetOrFetchAsync<TApi, TCache>(string key, string url, Func<Task<TApi>> fetch, Func<TApi, TCache> normalize, CancellationToken token, bool ignoreCache = false) where TCache : class
         {
 
             if (!ignoreCache)
@@ -187,7 +187,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
             var lazyTask = _inFlight.GetOrAdd(
                 key,
-                _ => new Lazy<Task<object>>(() => FetchAndCache(), LazyThreadSafetyMode.ExecutionAndPublication)
+                _ => new Lazy<Task<object>>(() => FetchAndCache(token), LazyThreadSafetyMode.ExecutionAndPublication)
             );
 
             try
@@ -201,7 +201,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                 _inFlight.TryRemove(new KeyValuePair<string, Lazy<Task<object>>>(key, lazyTask));
             }
 
-            async Task<object> FetchAndCache()
+            async Task<object> FetchAndCache(CancellationToken token)
             {
                 const int maxAttempts = 2;
 
@@ -231,14 +231,14 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                     {
                         if (attempt < maxAttempts)
                         {
-                            await Task.Delay(TimeSpan.FromMinutes(5)).ConfigureAwait(false);
+                            await Task.Delay(TimeSpan.FromMinutes(5), token).ConfigureAwait(false);
                         }
                     }
                     catch (HttpRequestException)
                     {
                         if (attempt < maxAttempts)
                         {
-                            await Task.Delay(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+                            await Task.Delay(TimeSpan.FromSeconds(30), token).ConfigureAwait(false);
                         }
                     }
                 }
@@ -248,7 +248,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         }
 
         // Handles fetching new data to merge with incomplete if cached data is not complete
-        private static async Task<TCache> GetMergedAsync<TApi, TCache>(string key, string url, Func<Task<TApi>> fetch, Func<TApi, TCache> normalize, Func<TCache, TCache, TCache> merge, Func<TCache, bool> isComplete) where TCache : class
+        private static async Task<TCache> GetMergedAsync<TApi, TCache>(string key, string url, Func<Task<TApi>> fetch, Func<TApi, TCache> normalize, Func<TCache, TCache, TCache> merge, Func<TCache, bool> isComplete, CancellationToken token) where TCache : class
         {
             var cached = Cache.Get<TCache>(key);
 
@@ -260,6 +260,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                 url,
                 fetch,
                 normalize,
+                token,
                 ignoreCache: true);
 
             var merged = merge(cached, detailed);
@@ -294,6 +295,8 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
                 normalize: a => AnimeFullCacheDto.From(a.Data.Data),
 
+                token: token,
+
                 ignoreCache: cached is not null
             );
         }
@@ -306,14 +309,32 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
                 fetch: () => TryPrimaryThenBackup(j => j.GetMangaFullDataAsync(malId, token), token),
 
-                normalize: a => MangaFullCacheDto.From(a.Data.Data)
+                normalize: a => MangaFullCacheDto.From(a.Data.Data),
+
+                token: token
             );
         }
 
         public static async Task<EpisodeCacheDto> GetAnimeEpisodeAsync(long malId, int episodeNumber, CancellationToken token)
         {
+            var key = Keys.AnimeEpisode(malId, episodeNumber);
+
+            var cached = Cache.Get<EpisodeCacheDto>(key);
+
+            if (cached?.HasFullDetails == true)
+                return cached;
+
+            var page = ((episodeNumber - 1) / 100) + 1;
+
+            await GetAnimeEpisodesAsync(malId, page, token).ConfigureAwait(false);
+
+            cached = Cache.Get<EpisodeCacheDto>(key);
+
+            if (cached?.HasFullDetails == true)
+                return cached;
+
             return await GetMergedAsync(
-                Keys.AnimeEpisode(malId, episodeNumber),
+                key,
                 URLs.AnimeSpecificEpisodes(malId, episodeNumber),
 
                 fetch: () => TryPrimaryThenBackup(j => j.GetAnimeEpisodeAsync(malId, episodeNumber, token), token),
@@ -322,7 +343,9 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
                 merge: EpisodeCacheDto.MergeEpisodeDetails,
 
-                isComplete: e => e.HasFullDetails
+                isComplete: e => e.HasFullDetails,
+
+                token: token
             ).ConfigureAwait(false);
         }
 
@@ -338,7 +361,9 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
                 merge: PersonDto.MergePersonDetails,
 
-                isComplete: p => p.HasFullDetails
+                isComplete: p => p.HasFullDetails,
+
+                token: token
             ).ConfigureAwait(false);
         }
 
@@ -354,14 +379,16 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
                 merge: CharacterCacheDto.MergeCharacterDetails,
 
-                isComplete: c => c.HasFullDetails
+                isComplete: c => c.HasFullDetails,
+
+                token: token
             ).ConfigureAwait(false);
         }
 
         // SEARCH METHODS
         public static async Task<List<AnimeFullCacheDto>> SearchAnimeAsync(string query, bool nsfw, bool isMovie, CancellationToken token)
         {
-            var key = Keys.SearchAnime(query, nsfw);
+            var key = Keys.SearchAnime(query, nsfw, isMovie);
 
             var cached = Cache.Get<List<long>>(key);
             if (cached is not null)
@@ -599,58 +626,43 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         }
 
         // MORE ADVANCED GET METHODS
-        public static async Task<List<EpisodeCacheDto>> GetAnimeEpisodesAsync(long malId, CancellationToken token)
+        private static async Task<List<EpisodeCacheDto>> GetAnimeEpisodesAsync(long malId, int page, CancellationToken token)
         {
             return await GetOrFetchAsync(
-                Keys.AnimeEpisodes(malId),
-                URLs.AnimeEpisodes(malId),
+                Keys.AnimeEpisodesPage(malId, page),
+                URLs.AnimeEpisodes(malId, page),
 
                 fetch: async () =>
                 {
-                    var first = (await TryPrimaryThenBackup(
-                        j => j.GetAnimeEpisodesAsync(malId, 1, token),
-                        token)).Data;
+                    var result = await TryPrimaryThenBackup(j => j.GetAnimeEpisodesAsync(malId, page, token), token).ConfigureAwait(false);
 
-                    if (first?.Data == null || first.Data.Count == 0)
-                        return new List<AnimeEpisode>();
-
-                    var allEpisodes = new List<AnimeEpisode>(first.Data);
-
-                    if (first.Pagination?.HasNextPage != true)
-                        return allEpisodes;
-
-                    var lastPage = first.Pagination.LastVisiblePage;
-
-                    for (var page = 2; page <= lastPage; page++)
-                    {
-                        var result = await TryPrimaryThenBackup(
-                            j => j.GetAnimeEpisodesAsync(malId, page, token),
-                            token
-                        ).ConfigureAwait(false);
-
-                        if (result.Data?.Data != null)
-                            allEpisodes.AddRange(result.Data.Data);
-                    }
-
-                    return allEpisodes;
+                    return result?.Data?.Data ?? new List<AnimeEpisode>();
                 },
 
                 normalize: res =>
                 {
-                    if (res.Count == 0)
+                    if (res == null || res.Count == 0)
                         return null;
 
                     var episodes = res.Select(EpisodeCacheDto.From).Where(x => x is not null).ToList();
 
                     foreach (var ep in episodes)
                     {
+                        var key = Keys.AnimeEpisode(malId, ep.EpisodeNumber);
+                        var existing = Cache.Get<EpisodeCacheDto>(key);
+
+                        if (existing?.HasFullDetails == true)
+                            continue;
+
                         var expiry = GetExpiry(URLs.AnimeSpecificEpisodes(malId, ep.EpisodeNumber));
 
-                        Cache.Put(Keys.AnimeEpisode(malId, ep.EpisodeNumber), ep, expiry);
+                        Cache.Put(key, ep, expiry);
                     }
 
                     return episodes;
-                }
+                },
+
+                token: token
             ).ConfigureAwait(false);
         }
 
@@ -697,7 +709,9 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                     }
 
                     return res.Data.Data.Select(c => AnimeCharacterIdCacheDto.From(c)).Where(x => x is not null).ToList();
-                }
+                },
+
+                token: token
             ).ConfigureAwait(false);
         }
 
@@ -717,7 +731,9 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
                     fetch: () => TryPrimaryThenBackup(j => j.GetCharacterAsync(charID, token), token),
 
-                    normalize: res => CharacterCacheDto.From(res.Data.Data)
+                    normalize: res => CharacterCacheDto.From(res.Data.Data),
+
+                    token: token
                 ).ConfigureAwait(false);
 
                 if (character is null)
@@ -735,7 +751,9 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
                         fetch: () => TryPrimaryThenBackup(j => j.GetPersonAsync(va.Person.MalId, token), token),
 
-                        normalize: res => PersonDto.From(res.Data.Data)
+                        normalize: res => PersonDto.From(res.Data.Data),
+
+                        token: token
                     ).ConfigureAwait(false);
 
                     if (person is not null)

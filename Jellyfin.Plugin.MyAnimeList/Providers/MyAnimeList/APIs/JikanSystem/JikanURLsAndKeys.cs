@@ -1,3 +1,5 @@
+using System;
+
 namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 {
     public static class URLs
@@ -5,7 +7,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         public static string AnimeFull(long id) => $"anime/{id}/full";
         public static string MangaFull(long id) => $"manga/{id}/full";
         public static string AnimeCharacters(long id) => $"anime/{id}/characters";
-        public static string AnimeEpisodes(long id) => $"anime/{id}/episodes";
+        public static string AnimeEpisodes(long id, int page) => $"anime/{id}/episodes";
         public static string AnimeSpecificEpisodes(long id, int ep) => $"anime/{id}/episodes/{ep}";
         public static string Character(long id) => $"characters/{id}";
         public static string Person(long id) => $"people/{id}";
@@ -25,12 +27,12 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         public static string AnimeFull(long id) => $"anime:{id}";
         public static string MangaFull(long id) => $"manga:{id}";
         public static string AnimeEpisode(long id, int ep) => $"episode:{id}:{ep}";
+        public static string AnimeEpisodesPage(long id, int page) => $"episodes:{id}:{page}";
         public static string Person(long id) => $"person:{id}";
-        public static string SearchAnime(string query, bool nsfw) => $"search:{NormalizeQuery(query)}:nsfw:{nsfw}";
-        public static string SearchManga(string query, bool nsfw) => $"search:manga:{NormalizeQuery(query)}:nsfw:{nsfw}";
+        public static string SearchAnime(string query, bool nsfw, bool isMovie) => $"search:anime:{NormalizeQuery(query)}:{nsfw}:{isMovie}";
+        public static string SearchManga(string query, bool nsfw) => $"search:manga:{NormalizeQuery(query)}:{nsfw}";
         public static string SearchCharacter(string query) => $"search:character:{NormalizeQuery(query)}";
         public static string SearchPerson(string query) => $"search:person:{NormalizeQuery(query)}";
-        public static string AnimeEpisodes(long id) => $"episodes:{id}";
         public static string Character(long id) => $"character:{id}";
         public static string Characters(long id) => $"characters:{id}";
     }
