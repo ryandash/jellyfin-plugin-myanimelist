@@ -1,5 +1,3 @@
-using System;
-
 namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 {
     public static class URLs
@@ -7,7 +5,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         public static string AnimeFull(long id) => $"anime/{id}/full";
         public static string MangaFull(long id) => $"manga/{id}/full";
         public static string AnimeCharacters(long id) => $"anime/{id}/characters";
-        public static string AnimeEpisodes(long id, int page) => $"anime/{id}/episodes";
+        public static string AnimeEpisodes(long id, int page) => $"anime/{id}/episodes?page={page}";
         public static string AnimeSpecificEpisodes(long id, int ep) => $"anime/{id}/episodes/{ep}";
         public static string Character(long id) => $"characters/{id}";
         public static string Person(long id) => $"people/{id}";
