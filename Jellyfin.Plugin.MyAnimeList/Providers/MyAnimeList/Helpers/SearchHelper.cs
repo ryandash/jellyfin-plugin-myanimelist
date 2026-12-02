@@ -33,7 +33,20 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList
 
             long? malId = MalIdResolver.TryGetDirectMalId(info);
 
-            if (malId.HasValue && (!forceNew || SearchResult))
+            if (SearchResult && malId.HasValue)
+            {
+                if (debug) _log.LogInformation("Returned malID: {malID} for type {type}", malId, info.GetType().ToString());
+                return await JikanAPI.GetAnimeFullAsync(malId.Value, cancellationToken).ConfigureAwait(false);
+            }
+
+            long? seasonFolderMalId = MalIdResolver.TryGetSeasonFolderMalId(info);
+            if (seasonFolderMalId.HasValue)
+            {
+                if (debug) _log.LogInformation("Found MAL ID {MalId} in season folder for {Path}", seasonFolderMalId.Value, info.Path);
+                return await JikanAPI.GetAnimeFullAsync(seasonFolderMalId.Value, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (malId.HasValue && !forceNew)
             {
                 if (debug) _log.LogInformation("Returned malID: {malID} for type {type}", malId, info.GetType().ToString());
                 return (await JikanAPI.GetAnimeFullAsync(malId.Value, cancellationToken).ConfigureAwait(false));

@@ -210,6 +210,40 @@ namespace UnitTestProject
         }
 
         [Test]
+        [Order(8)]
+        public async Task GetSeasonStrikeTheBloodFolderTag()
+        {
+            // Explicit [mal-<id>] tag on numbered season folder overrides OVA sequel skipping
+            var seriesIds = new Dictionary<string, string>
+            {
+                [ProviderNames.MyAnimeList] = "18277"
+            };
+
+            SeasonInfo seasonInfo = new SeasonInfo
+            {
+                Path = Path.Combine(libraryLocation, "Strike the Blood [mal-18277]", "Season 02 [mal-33286]"),
+                IndexNumber = 2,
+                SeriesProviderIds = seriesIds
+            };
+
+            AnimeFullCacheDto seasonAnime = await _searchHelper.GetAnimeAsync(_log, seasonInfo, CancellationToken.None, false);
+            Assert.That(seasonAnime, Is.Not.Null);
+            Assert.That(seasonAnime.MalId, Is.EqualTo(33286));
+
+            EpisodeInfo episodeInfo = new EpisodeInfo
+            {
+                Path = Path.Combine(libraryLocation, "Strike the Blood [mal-18277]", "Season 02 [mal-33286]", "Strike the Blood - S02E01.mkv"),
+                ParentIndexNumber = 2,
+                IndexNumber = 1,
+                SeriesProviderIds = seriesIds
+            };
+
+            AnimeFullCacheDto episodeAnime = await _searchHelper.GetAnimeAsync(_log, episodeInfo, CancellationToken.None, false);
+            Assert.That(episodeAnime, Is.Not.Null);
+            Assert.That(episodeAnime.MalId, Is.EqualTo(33286));
+        }
+
+        [Test]
         [Order(9)]
         public async Task SaveCache()
         {

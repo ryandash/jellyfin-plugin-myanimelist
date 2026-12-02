@@ -45,10 +45,10 @@ Anime
 
 #### Optional: MyAnimeList ID in Folder Name
 
-You can optionally include a MyAnimeList ID directly in the series folder name which will be used instead of searching.
+You can optionally include a MyAnimeList ID directly in the series or season folder name which will be used instead of searching or walking sequel relations.
 
 Format:
-Anime Name [mal-<mal_id>]
+`Anime Name [mal-<mal_id>]` or `Season 02 [mal-<mal_id>]`
 Example:
 
 ```bash
@@ -56,6 +56,19 @@ Anime
 └── Attack on Titan [mal-16498]
     └── Season 01
         └── Attack on Titan - S01E01.mkv
+```
+
+Season folder tags are especially useful when follow-up seasons are listed as OVAs on MyAnimeList (such as *Strike the Blood*, where sequel traversal skips OVA entries) or when including spin-offs/side stories as numbered seasons:
+
+```bash
+Anime
+└── Strike the Blood [mal-18277]
+    ├── Season 01
+    │   └── Strike the Blood - S01E01.mkv
+    ├── Season 02 [mal-33286]
+    │   └── Strike the Blood - S02E01.mkv
+    └── Season 03 [mal-37449]
+        └── Strike the Blood - S03E01.mkv
 ```
 
 ## Installation

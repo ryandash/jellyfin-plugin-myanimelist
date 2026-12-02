@@ -71,6 +71,48 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
             return ExtractMalIdFromSearchName(specialFolderName);
         }
 
+        private static readonly Regex SeasonFolderRegex = new Regex(
+            @"^(?:season\s*0*[1-9]\d*|s0*[1-9]\d*)(?:\b|[\s._\-\[\(])",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // Gets a MAL ID from a numbered season folder name (e.g. "Season 02 [mal-33286]").
+        public static long? TryGetSeasonFolderMalId(ItemLookupInfo info)
+        {
+            if (string.IsNullOrWhiteSpace(info.Path))
+                return null;
+
+            string seasonFolder;
+
+            switch (info)
+            {
+                case SeasonInfo season:
+                    if (season.IndexNumber == 0)
+                        return null;
+
+                    seasonFolder = info.Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    break;
+
+                case EpisodeInfo episode:
+                    if (episode.ParentIndexNumber == 0)
+                        return null;
+
+                    seasonFolder = Path.GetDirectoryName(info.Path);
+                    break;
+
+                default:
+                    return null;
+            }
+
+            if (string.IsNullOrWhiteSpace(seasonFolder))
+                return null;
+
+            var seasonFolderName = Path.GetFileName(seasonFolder);
+            if (string.IsNullOrWhiteSpace(seasonFolderName) || !SeasonFolderRegex.IsMatch(seasonFolderName))
+                return null;
+
+            return ExtractMalIdFromSearchName(seasonFolderName);
+        }
+
         private static readonly Regex MalIdRegex = new Regex(@"\[mal-(\d+)\]", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         public static long? ExtractMalIdFromSearchName(string searchName)
         {
