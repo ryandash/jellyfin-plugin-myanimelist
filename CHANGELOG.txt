@@ -1,6 +1,28 @@
-a0cb3dd Fix System.ArgumentNullException when scanning a series with no trailer url
-f6dd9d9 Remove Unnecessary Dependencies
+ed90cf3 Update Jellyfin.Plugin.MyAnimeList.csproj
 
-- Delete Microsoft Extension package dependencies
+- Bump version
 
-846859a Update manifest
+6a20eb0 Adjust Character Storing for Manga
+
+- Store Manga character ids information separately from Anime
+
+a8087cc Add unit and integration tests for season-folder [mal-<id>] tag
+f21d52a Document season-folder [mal-<id>] tag in README
+f7120ae Support [mal-<id>] tag in numbered season folder names
+4650194 Update JikanURLsAndKeys.cs
+
+- Add missing page number to URL
+
+8e3a77a Optimizations + Cleanup
+
+- Pass cancellation tokens through methods to apply cancellation quicker
+
+- Avoid fetching all episodes when requesting SeasonInfo; fetch only the episode page containing the requested episode. This should reduce API calls and provide a minor performance improvement.
+
+- Fix warnings in Integration tests
+
+- Bump Cache verison
+
+- Minor cleanup and bug fixes
+
+a9ed6f8 Update manifest
