@@ -482,61 +482,6 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
             return manga.ToList();
         }
 
-        public static async Task<List<AnimeCharacterDto>> GetMangaCharactersAsync(long malId, CancellationToken token)
-        {
-            var cacheKey = Keys.Characters(malId);
-            var cached = Cache.Get<List<AnimeCharacterIdCacheDto>>(cacheKey);
-
-            if (cached is not null)
-            {
-                var results = new List<AnimeCharacterDto>();
-
-                foreach (var entry in cached)
-                {
-                    if (entry?.CharacterId <= 0)
-                        continue;
-
-                    var character = await GetCharacterAsync(entry.CharacterId, token).ConfigureAwait(false);
-                    if (character is null)
-                        continue;
-
-                    results.Add(new AnimeCharacterDto
-                    {
-                        Character = character,
-                        Role = entry.Role,
-                        VoiceActors = []
-                    });
-                }
-
-                return results;
-            }
-
-            var result = await TryPrimaryThenBackup(j => j.GetMangaCharactersAsync(malId, token), token).ConfigureAwait(false);
-
-            if (result.Data?.Data is null)
-                return [];
-
-            var entries = result.Data.Data
-                .Where(c => c.Character != null && c.Character.MalId > 0)
-                .Select(c => new AnimeCharacterDto
-                {
-                    Character = CharacterCacheDto.From(c.Character),
-                    Role = c.Role,
-                    VoiceActors = []
-                })
-                .Where(c => c.Character != null)
-                .ToList();
-
-            Cache.Put(cacheKey, entries.Select(c => new AnimeCharacterIdCacheDto
-            {
-                CharacterId = c.Character.MalId,
-                Role = c.Role,
-                VoiceActors = []
-            }).ToList(), GetExpiry(URLs.AnimeCharacters(malId)));
-
-            return entries;
-        }
-
         public static async Task<List<CharacterCacheDto>> SearchCharacterAsync(string term, CancellationToken token)
         {
             var key = Keys.SearchCharacter(term);
@@ -666,51 +611,98 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
             ).ConfigureAwait(false);
         }
 
-        private static async Task<List<AnimeCharacterIdCacheDto>> GetAnimeCharacterIndexAsync(long malId, CancellationToken token)
+        public static Task<List<AnimeCharacterDto>> GetAnimeCharactersAsync(long malId, CancellationToken token)
+        {
+            var expiry = GetExpiry(URLs.AnimeCharacters(malId));
+
+            return GetCharactersFromIndexAsync(
+                () => GetCharacterIndexAsync(
+                    Keys.AnimeCharacters(malId),
+                    URLs.AnimeCharacters(malId),
+                    () => TryPrimaryThenBackup(
+                        j => j.GetAnimeCharactersAsync(malId, token),
+                        token),
+                    entry =>
+                    {
+                        var indexEntry = AnimeCharacterIdCacheDto.From(entry);
+
+                        if (indexEntry is null || indexEntry.CharacterId <= 0)
+                            return null;
+
+                        CacheCharacterSummary(entry.Character, expiry);
+
+                        foreach (var voiceActor in entry.VoiceActors ?? [])
+                            CachePersonSummary(voiceActor.Person, expiry);
+
+                        return indexEntry;
+                    },
+                    token),
+                token
+            );
+        }
+
+        public static Task<List<AnimeCharacterDto>> GetMangaCharactersAsync(long malId, CancellationToken token)
+        {
+            var expiry = GetExpiry(URLs.MangaCharacters(malId));
+
+            return GetCharactersFromIndexAsync(
+                () => GetCharacterIndexAsync(
+                    Keys.MangaCharacters(malId),
+                    URLs.MangaCharacters(malId),
+                    () => TryPrimaryThenBackup(
+                        j => j.GetMangaCharactersAsync(malId, token),
+                        token),
+                    entry =>
+                    {
+                        var indexEntry = AnimeCharacterIdCacheDto.From(entry);
+
+                        if (indexEntry is null || indexEntry.CharacterId <= 0)
+                            return null;
+
+                        CacheCharacterSummary(entry.Character, expiry);
+
+                        return indexEntry;
+                    },
+                    token),
+                token
+            );
+        }
+
+        private static async Task<List<AnimeCharacterDto>> GetCharactersFromIndexAsync(Func<Task<List<AnimeCharacterIdCacheDto>>> getIndex, CancellationToken token)
+        {
+            var index = await getIndex().ConfigureAwait(false);
+
+            if (index is null)
+                return [];
+
+            return await HydrateCharactersAsync(index, token)
+                .ConfigureAwait(false);
+        }
+
+        private static async Task<List<AnimeCharacterIdCacheDto>> GetCharacterIndexAsync<TCharacter>(string cacheKey, string url, Func<Task<JikanResult<BaseJikanResponse<ICollection<TCharacter>>>>> fetch, Func<TCharacter, AnimeCharacterIdCacheDto> map, CancellationToken token)
         {
             return await GetOrFetchAsync(
-                Keys.Characters(malId),
-                URLs.AnimeCharacters(malId),
-
-                fetch: () => TryPrimaryThenBackup(j => j.GetAnimeCharactersAsync(malId, token), token),
-
+                cacheKey,
+                url,
+                fetch: fetch,
                 normalize: res =>
                 {
-                    var expiry = GetExpiry(URLs.AnimeCharacters(malId));
+                    var data = res?.Data?.Data;
+                    if (data is null) return null;
 
-                    if (res?.Data.Data is null) return null;
+                    var entries = new List<AnimeCharacterIdCacheDto>();
 
-                    foreach (var cha in res.Data.Data)
+                    foreach (var item in data)
                     {
-                        CharacterEntry character = cha.Character;
-                        if (character.MalId > 0)
-                        {
-                            var characterCache = CharacterCacheDto.From(character);
+                        var entry = map(item);
+                        if (entry is null || entry.CharacterId <= 0)
+                            continue;
 
-                            if (characterCache is not null)
-                            {
-                                Cache.Put(Keys.Character(character.MalId), characterCache, expiry);
-                            }
-                        }
-
-                        foreach (var va in cha.VoiceActors)
-                        {
-                            MalImageSubItem person = va.Person;
-                            if (person.MalId > 0)
-                            {
-                                var personCache = PersonDto.From(va.Person);
-
-                                if (personCache is not null)
-                                {
-                                    Cache.Put(Keys.Person(person.MalId), personCache, expiry);
-                                }
-                            }
-                        }
+                        entries.Add(entry);
                     }
 
-                    return res.Data.Data.Select(c => AnimeCharacterIdCacheDto.From(c)).Where(x => x is not null).ToList();
+                    return entries;
                 },
-
                 token: token
             ).ConfigureAwait(false);
         }
@@ -741,7 +733,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
                 var voiceActors = new List<VoiceActorEntryDto>();
 
-                foreach (var va in r.VoiceActors)
+                foreach (var va in r.VoiceActors ?? [])
                 {
                     token.ThrowIfCancellationRequested();
 
@@ -777,25 +769,38 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
             return results;
         }
 
-        public static async Task<List<AnimeCharacterDto>> GetAnimeCharactersAsync(long malId, CancellationToken token)
+        private static void CacheCharacterSummary(CharacterEntry character, DateTime expiry)
         {
-            var cached = Cache.Get<List<AnimeCharacterIdCacheDto>>(Keys.Characters(malId));
+            if (character is null || character.MalId <= 0)
+                return;
 
-            if (cached is not null)
+            var characterCache = CharacterCacheDto.From(character);
+
+            if (characterCache is not null)
             {
-                return await HydrateCharactersAsync(cached, token);
+                Cache.Put(
+                    Keys.Character(character.MalId),
+                    characterCache,
+                    expiry
+                );
             }
+        }
 
-            var index = await GetAnimeCharacterIndexAsync(malId, token);
+        private static void CachePersonSummary(MalImageSubItem person, DateTime expiry)
+        {
+            if (person is null || person.MalId <= 0)
+                return;
 
-            if (index is null)
-                return new List<AnimeCharacterDto>();
+            var personCache = PersonDto.From(person);
 
-            var expiry = GetExpiry(URLs.AnimeCharacters(malId));
-
-            Cache.Put(Keys.Characters(malId), index, expiry);
-
-            return await HydrateCharactersAsync(index, token);
+            if (personCache is not null)
+            {
+                Cache.Put(
+                    Keys.Person(person.MalId),
+                    personCache,
+                    expiry
+                );
+            }
         }
     }
 }

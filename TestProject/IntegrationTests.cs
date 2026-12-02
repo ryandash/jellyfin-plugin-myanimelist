@@ -245,6 +245,66 @@ namespace UnitTestProject
 
         [Test]
         [Order(9)]
+        public async Task GetAnimeCharacters()
+        {
+            const long malId = 185; // Initial D
+
+            var characters = await JikanAPI.GetAnimeCharactersAsync(
+                malId,
+                CancellationToken.None);
+
+            Assert.That(characters, Is.Not.Null);
+            Assert.That(characters, Is.Not.Empty);
+
+            foreach (var entry in characters)
+            {
+                Assert.That(entry.Character, Is.Not.Null);
+                Assert.That(entry.Character.MalId, Is.GreaterThan(0));
+                Assert.That(entry.Role, Is.Not.Null.And.Not.Empty);
+                Assert.That(entry.VoiceActors, Is.Not.Null);
+
+                foreach (var voiceActor in entry.VoiceActors)
+                {
+                    Assert.That(voiceActor.Person, Is.Not.Null);
+                    Assert.That(voiceActor.Person.MalId, Is.GreaterThan(0));
+                }
+            }
+
+            // Initial D should have characters with voice actors.
+            Assert.That(characters.Any(c => c.VoiceActors.Count > 0), Is.True);
+
+            TestContext.Out.WriteLine($"Retrieved {characters.Count} anime characters.");
+        }
+
+        [Test]
+        [Order(10)]
+        public async Task GetMangaCharacters()
+        {
+            const long malId = 2; // Berserk
+
+            var characters = await JikanAPI.GetMangaCharactersAsync(
+                malId,
+                CancellationToken.None);
+
+            Assert.That(characters, Is.Not.Null);
+            Assert.That(characters, Is.Not.Empty);
+
+            foreach (var entry in characters)
+            {
+                Assert.That(entry.Character, Is.Not.Null);
+                Assert.That(entry.Character.MalId, Is.GreaterThan(0));
+                Assert.That(entry.Role, Is.Not.Null.And.Not.Empty);
+
+                // Manga character entries should not contain voice actors.
+                Assert.That(entry.VoiceActors, Is.Not.Null);
+                Assert.That(entry.VoiceActors, Is.Empty);
+            }
+
+            TestContext.Out.WriteLine($"Retrieved {characters.Count} manga characters.");
+        }
+
+        [Test]
+        [Order(11)]
         public async Task SaveCache()
         {
             await Task.Delay(TimeSpan.FromSeconds(15));

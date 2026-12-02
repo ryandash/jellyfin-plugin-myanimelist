@@ -3,8 +3,9 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
     public static class URLs
     {
         public static string AnimeFull(long id) => $"anime/{id}/full";
-        public static string MangaFull(long id) => $"manga/{id}/full";
         public static string AnimeCharacters(long id) => $"anime/{id}/characters";
+        public static string MangaFull(long id) => $"manga/{id}/full";
+        public static string MangaCharacters(long id) => $"manga/{id}/characters";
         public static string AnimeEpisodes(long id, int page) => $"anime/{id}/episodes?page={page}";
         public static string AnimeSpecificEpisodes(long id, int ep) => $"anime/{id}/episodes/{ep}";
         public static string Character(long id) => $"characters/{id}";
@@ -32,6 +33,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         public static string SearchCharacter(string query) => $"search:character:{NormalizeQuery(query)}";
         public static string SearchPerson(string query) => $"search:person:{NormalizeQuery(query)}";
         public static string Character(long id) => $"character:{id}";
-        public static string Characters(long id) => $"characters:{id}";
+        public static string AnimeCharacters(long id) => $"anime:characters:{id}";
+        public static string MangaCharacters(long id) => $"manga:characters:{id}";
     }
 }
