@@ -13,16 +13,13 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList
     public class SearchHelper
     {
         private readonly NameBuilder nameBuilder;
+        private readonly PluginConfiguration _config;
 
-        private static PluginConfiguration _config => Plugin.Instance?.Configuration ?? new PluginConfiguration
-        {
-            EnableDebug = true,
-            EnableBestAttempt = true
-        };
-
-        public SearchHelper(ILibraryManager libraryManager)
+        public SearchHelper(ILibraryManager libraryManager, PluginConfiguration config = null)
         {
             nameBuilder = new NameBuilder(libraryManager);
+
+            _config = config ?? Plugin.Instance?.Configuration ?? new PluginConfiguration();
         }
 
         public async Task<AnimeFullCacheDto> GetAnimeAsync(ILogger _log, ItemLookupInfo info, CancellationToken cancellationToken, bool SearchResult)

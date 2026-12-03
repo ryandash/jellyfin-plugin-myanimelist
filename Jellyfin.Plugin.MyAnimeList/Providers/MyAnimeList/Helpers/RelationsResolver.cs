@@ -43,33 +43,43 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
             return int.TryParse(title[start..idx], out var part) && part > 1;
         }
 
-        private static bool IsSpecialTitle(string title) =>
-            title.Contains("OVA", StringComparison.OrdinalIgnoreCase) ||
-            (title.Contains("Special", StringComparison.OrdinalIgnoreCase) &&
-             !title.Contains("TV Special", StringComparison.OrdinalIgnoreCase));
 
-        private static bool IsSkippable(AnimeFullCacheDto anime)
-        {
-            var titles = anime.Titles ?? [];
+        private static bool IsOva(AnimeFullCacheDto anime) => string.Equals(anime?.Type, "OVA", StringComparison.OrdinalIgnoreCase);
 
-            var isPart = titles.Any(t => t.Title is not null && IsPartTwoOrLater(t.Title));
-
-            var isSpecial = titles.Any(t => t.Title is not null && IsSpecialTitle(t.Title));
-
-            var allowedTypes = new[]
+        private static bool IsSeasonType(string type) =>
+            type?.ToUpperInvariant() switch
             {
-                "TV",
-                "ONA",
-                "TV Special",
-                "MOVIE"
+                "TV" => true,
+                "ONA" => true,
+                "TV SPECIAL" => true,
+                "MOVIE" => true,
+                _ => false
             };
 
-            var isWrongType = !allowedTypes.Contains(anime.Type, StringComparer.OrdinalIgnoreCase);
+        private static bool IsSpecialTitle(string title) => title.Contains("Special", StringComparison.OrdinalIgnoreCase) && !title.Contains("TV Special", StringComparison.OrdinalIgnoreCase);
 
-            var isSingleEpisode = anime.Episodes.GetValueOrDefault() == 1 &&
-                !string.Equals(anime.Type, "MOVIE", StringComparison.OrdinalIgnoreCase);
+        private static bool IsSpecial(AnimeFullCacheDto anime)
+        {
+            if (string.Equals(anime?.Type, "Special", StringComparison.OrdinalIgnoreCase))
+                return true;
 
-            return isPart || isSpecial || isWrongType || isSingleEpisode;
+            return (anime?.Titles ?? []).Any(t => t.Title is not null && IsSpecialTitle(t.Title));
+        }
+
+        private static bool IsPart(AnimeFullCacheDto anime) => (anime?.Titles ?? []).Any(t => t.Title is not null && IsPartTwoOrLater(t.Title));
+
+        private static bool IsSkippableIntermediate(AnimeFullCacheDto anime)
+        {
+            if (anime is null)
+                return true;
+
+            if (IsPart(anime) || IsSpecial(anime))
+                return true;
+
+            if (!IsSeasonType(anime.Type))
+                return true;
+
+            return anime.Episodes.GetValueOrDefault() == 1 && !string.Equals(anime.Type, "MOVIE", StringComparison.OrdinalIgnoreCase);
         }
 
         private static async Task<List<long>> GetRelatedAnimeIdsAsync(long id, string relationType, CancellationToken cancellationToken)
@@ -84,8 +94,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
 
             foreach (var r in relations)
             {
-                if (r?.Relation is null ||
-                    !r.Relation.Equals(relationType, StringComparison.OrdinalIgnoreCase))
+                if (r?.Relation is null || !r.Relation.Equals(relationType, StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 var entries = r.Entry;
@@ -102,35 +111,86 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
             return result;
         }
 
-        private static async Task<AnimeFullCacheDto> GetFirstSequelAsync(long id, CancellationToken cancellationToken)
+        private static async Task<List<AnimeFullCacheDto>> FindNextSeasonPathAsync(AnimeFullCacheDto current, HashSet<long> visited, CancellationToken cancellationToken)
         {
-            var sequelIds = await GetRelatedAnimeIdsAsync(id, "Sequel", cancellationToken).ConfigureAwait(false);
+            if (current?.MalId is null)
+                return null;
 
-            AnimeFullCacheDto best = null;
+            long currentId = current.MalId.Value;
+            if (!visited.Add(currentId))
+                return null;
+
+            var sequelIds = await GetRelatedAnimeIdsAsync(currentId, "Sequel", cancellationToken).ConfigureAwait(false);
+            if (sequelIds.Count == 0)
+                return null;
+
+            List<AnimeFullCacheDto> bestPath = null;
+            List<AnimeFullCacheDto> firstOvaPath = null;
             int bestPriority = int.MaxValue;
 
-            foreach (var sequelId in sequelIds)
+            foreach (var sequelId in sequelIds.Distinct())
             {
-                var anime = await JikanAPI
-                    .GetAnimeFullAsync(sequelId, cancellationToken)
-                    .ConfigureAwait(false);
-
-                if (anime?.Type is null)
+                if (visited.Contains(sequelId))
                     continue;
 
-                var priority = GetTypePriority(anime.Type);
+                var sequel = await JikanAPI.GetAnimeFullAsync(sequelId, cancellationToken).ConfigureAwait(false);
+                if (sequel?.MalId is null || sequel.Type is null)
+                    continue;
 
+                List<AnimeFullCacheDto> candidatePath;
+
+                if (IsOva(sequel))
+                {
+                    var laterPath = await FindNextSeasonPathAsync(sequel, [.. visited], cancellationToken).ConfigureAwait(false);
+
+                    if (laterPath is not null && laterPath.Count > 0 && !IsOva(laterPath[^1]))
+                    {
+                        candidatePath = [sequel, .. laterPath];
+                    }
+                    else
+                    {
+                        candidatePath = [sequel];
+                    }
+                }
+                else if (IsSkippableIntermediate(sequel))
+                {
+                    var laterPath = await FindNextSeasonPathAsync(sequel, [.. visited], cancellationToken).ConfigureAwait(false);
+                    if (laterPath is null || laterPath.Count == 0)
+                        continue;
+
+                    candidatePath = [sequel, .. laterPath];
+                }
+                else
+                {
+                    candidatePath = [sequel];
+                }
+
+                var candidate = candidatePath[^1];
+                if (IsOva(candidate))
+                {
+                    firstOvaPath ??= candidatePath;
+                    continue;
+                }
+
+                int priority = GetTypePriority(candidate.Type);
                 if (priority < bestPriority)
                 {
-                    best = anime;
+                    bestPath = candidatePath;
                     bestPriority = priority;
 
                     if (priority == 0)
-                        return best;
+                        break;
                 }
             }
 
-            return best;
+            return bestPath ?? firstOvaPath;
+        }
+
+        private static async Task<AnimeFullCacheDto> FindNextSeasonAsync(AnimeFullCacheDto current, HashSet<long> visited, CancellationToken cancellationToken)
+        {
+            var path = await FindNextSeasonPathAsync(current, visited, cancellationToken).ConfigureAwait(false);
+
+            return path?.LastOrDefault();
         }
 
         public static async Task<AnimeFullCacheDto> GetCurrentAnimeSeasonAsync(ILogger _log, long malId, int similarityConfidence, int seasonNumber, CancellationToken cancellationToken)
@@ -152,12 +212,14 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
             }
 
             var anime = await JikanAPI.GetAnimeFullAsync(malId, cancellationToken).ConfigureAwait(false);
+
             if (anime?.MalId is null)
                 return null;
 
             if (anime.Episodes == 1)
             {
-                var next = await GetFirstSequelAsync(anime.MalId.Value, cancellationToken).ConfigureAwait(false);
+                var next = await FindNextSeasonAsync(anime, new HashSet<long>(), cancellationToken).ConfigureAwait(false);
+
                 if (next is not null)
                     anime = next;
             }
@@ -166,14 +228,12 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
 
             while (currentSeason < seasonNumber)
             {
-                var next = await GetFirstSequelAsync(anime.MalId!.Value, cancellationToken).ConfigureAwait(false);
+                var next = await FindNextSeasonAsync(anime, new HashSet<long>(), cancellationToken).ConfigureAwait(false);
+
                 if (next is null)
                     break;
 
                 anime = next;
-
-                if (IsSkippable(anime)) continue;
-
                 currentSeason++;
             }
 
@@ -182,71 +242,96 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
 
         public static async Task<(int episodeNumber, AnimeFullCacheDto anime)> GetSeasonEpisodeNumberAsync(ILogger _log, int episodeNumber, int seasonNumber, AnimeFullCacheDto anime, CancellationToken cancellationToken)
         {
-            var isSpecialType = anime.Type.Equals("Special", StringComparison.OrdinalIgnoreCase) ||
-                    anime.Type.Equals("TV Special", StringComparison.OrdinalIgnoreCase) ||
-                    anime.Type.Equals("OVA", StringComparison.OrdinalIgnoreCase);
+            if (anime?.MalId is null)
+                return (episodeNumber, anime);
 
-            // If season 0 special with a special type then return, if it is a season 1+ and not a special then return, else continue
+            var isSpecialType =
+                string.Equals(anime.Type, "Special", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(anime.Type, "TV Special", StringComparison.OrdinalIgnoreCase) ||
+                IsOva(anime);
+
             if ((seasonNumber == 0 && isSpecialType) || (!anime.Episodes.HasValue && seasonNumber != 0))
             {
                 return (episodeNumber, anime);
             }
 
-            var relations = anime.Relations ?? (await JikanAPI.GetAnimeFullAsync(anime.MalId.Value, cancellationToken, true).ConfigureAwait(false))
-                                                 ?.Relations ?? new List<RelatedEntryDto>();
+            var relations = anime.Relations ?? (await JikanAPI.GetAnimeFullAsync(anime.MalId.Value, cancellationToken, true).ConfigureAwait(false))?.Relations ?? new List<RelatedEntryDto>();
 
             async Task<AnimeFullCacheDto> GetRelatedAnimeAsync(string relationType)
             {
-                var relation = relations.FirstOrDefault(r =>
-                    r.Relation.Equals(relationType, StringComparison.OrdinalIgnoreCase))
-                    ?.Entry.FirstOrDefault();
+                var relation = relations.FirstOrDefault(r => string.Equals(r?.Relation, relationType, StringComparison.OrdinalIgnoreCase));
+                var relatedId = relation?.Entry?.FirstOrDefault();
 
-                return relation.HasValue
-                    ? await JikanAPI.GetAnimeFullAsync(relation.Value, cancellationToken, true).ConfigureAwait(false)
-                    : null;
+                return relatedId.HasValue ? await JikanAPI.GetAnimeFullAsync(relatedId.Value, cancellationToken, true).ConfigureAwait(false) : null;
             }
 
+            var visited = new HashSet<long>();
             while (anime.Episodes.HasValue && anime.Episodes.Value > 0 && episodeNumber > anime.Episodes.Value)
             {
-                var sequelAnime = await GetRelatedAnimeAsync("Sequel").ConfigureAwait(false);
-                if (sequelAnime is null || (sequelAnime.Episodes.HasValue && sequelAnime.Episodes.Value == 0))
+                if (anime.MalId.HasValue && !visited.Add(anime.MalId.Value))
                     break;
 
                 episodeNumber -= anime.Episodes.Value;
-                anime = sequelAnime;
-                relations = anime.Relations ?? new List<RelatedEntryDto>();
 
-                if (!sequelAnime.Episodes.HasValue)
+                var sequelIds = await GetRelatedAnimeIdsAsync(anime.MalId.Value, "Sequel", cancellationToken).ConfigureAwait(false);
+
+                AnimeFullCacheDto sequelAnime = null;
+
+                foreach (var sequelId in sequelIds)
+                {
+                    if (visited.Contains(sequelId))
+                        continue;
+
+                    sequelAnime = await JikanAPI.GetAnimeFullAsync(sequelId, cancellationToken).ConfigureAwait(false);
+                    if (sequelAnime?.MalId is not null)
+                        break;
+
+                    sequelAnime = null;
+                }
+
+                if (sequelAnime is null)
                     break;
+
+                if (!sequelAnime.Episodes.HasValue || sequelAnime.Episodes.Value <= 0)
+                {
+                    anime = sequelAnime;
+                    break;
+                }
+
+                anime = sequelAnime;
+
+                relations = anime.Relations ?? (await JikanAPI.GetAnimeFullAsync(anime.MalId.Value, cancellationToken, true).ConfigureAwait(false))?.Relations ?? new List<RelatedEntryDto>();
             }
 
             if (episodeNumber == 0)
             {
                 var prequelAnime = await GetRelatedAnimeAsync("Prequel").ConfigureAwait(false);
+
                 if (prequelAnime is not null && (!prequelAnime.Episodes.HasValue || prequelAnime.Episodes.Value > 0))
                 {
                     anime = prequelAnime;
+
                     if (prequelAnime.Episodes.HasValue)
                         episodeNumber += prequelAnime.Episodes.Value;
                 }
+
                 return (episodeNumber, anime);
             }
 
             if (seasonNumber == 0)
             {
-                var sideStories = relations.FirstOrDefault(r =>
-                    r.Relation.Equals("Side Story", StringComparison.OrdinalIgnoreCase))?.Entry;
+                var sideStories = relations.FirstOrDefault(r => string.Equals(r?.Relation, "Side Story", StringComparison.OrdinalIgnoreCase))?.Entry;
 
                 if (sideStories is not null && episodeNumber > 0)
                 {
                     var tempEpisodeNumber = episodeNumber;
                     foreach (var sideStory in sideStories)
                     {
-                        var sideStoryAnime = await JikanAPI.GetAnimeFullAsync(sideStory, cancellationToken)
-                            .ConfigureAwait(false);
+                        var sideStoryAnime = await JikanAPI.GetAnimeFullAsync(sideStory, cancellationToken).ConfigureAwait(false);
 
                         var numEpisodes = sideStoryAnime?.Episodes;
-                        if (!numEpisodes.HasValue) break;
+                        if (!numEpisodes.HasValue || numEpisodes.Value <= 0)
+                            break;
 
                         if (tempEpisodeNumber > numEpisodes.Value)
                         {

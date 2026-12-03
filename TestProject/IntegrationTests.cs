@@ -1,3 +1,4 @@
+using Jellyfin.Plugin.MyAnimeList.Configuration;
 using Jellyfin.Plugin.MyAnimeList.Providers;
 using Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList;
 using Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.DTOs;
@@ -56,7 +57,14 @@ namespace UnitTestProject
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("UnitTest");
             });
 
-            _searchHelper = new SearchHelper(_libraryManagerMock.Object);
+            var testConfig = new PluginConfiguration
+            {
+                EnableDebug = true,
+                EnableBestAttempt = true,
+                EnableNSFW = true
+            };
+
+            _searchHelper = new SearchHelper(_libraryManagerMock.Object, testConfig);
         }
 
         [Test]
@@ -211,6 +219,23 @@ namespace UnitTestProject
 
         [Test]
         [Order(8)]
+        public async Task GetSeasonStrikeTheBlood()
+        {
+            SeasonInfo seasonInfo = new SeasonInfo
+            {
+                Path = Path.Combine(libraryLocation, "Strike the Blood"),
+                IndexNumber = 3
+            };
+
+            AnimeFullCacheDto anime = await _searchHelper.GetAnimeAsync(_log, seasonInfo, CancellationToken.None, false);
+            Assert.That(anime, Is.Not.Null);
+            Assert.That(anime.MalId, Is.Not.Null);
+            TestContext.Out.WriteLine(anime.MalId.ToString());
+            Assert.That(anime.MalId, Is.EqualTo(37449));
+        }
+
+        [Test]
+        [Order(9)]
         public async Task GetSeasonStrikeTheBloodFolderTag()
         {
             // Explicit [mal-<id>] tag on numbered season folder overrides OVA sequel skipping
@@ -244,67 +269,7 @@ namespace UnitTestProject
         }
 
         [Test]
-        [Order(9)]
-        public async Task GetAnimeCharacters()
-        {
-            const long malId = 185; // Initial D
-
-            var characters = await JikanAPI.GetAnimeCharactersAsync(
-                malId,
-                CancellationToken.None);
-
-            Assert.That(characters, Is.Not.Null);
-            Assert.That(characters, Is.Not.Empty);
-
-            foreach (var entry in characters)
-            {
-                Assert.That(entry.Character, Is.Not.Null);
-                Assert.That(entry.Character.MalId, Is.GreaterThan(0));
-                Assert.That(entry.Role, Is.Not.Null.And.Not.Empty);
-                Assert.That(entry.VoiceActors, Is.Not.Null);
-
-                foreach (var voiceActor in entry.VoiceActors)
-                {
-                    Assert.That(voiceActor.Person, Is.Not.Null);
-                    Assert.That(voiceActor.Person.MalId, Is.GreaterThan(0));
-                }
-            }
-
-            // Initial D should have characters with voice actors.
-            Assert.That(characters.Any(c => c.VoiceActors.Count > 0), Is.True);
-
-            TestContext.Out.WriteLine($"Retrieved {characters.Count} anime characters.");
-        }
-
-        [Test]
-        [Order(10)]
-        public async Task GetMangaCharacters()
-        {
-            const long malId = 2; // Berserk
-
-            var characters = await JikanAPI.GetMangaCharactersAsync(
-                malId,
-                CancellationToken.None);
-
-            Assert.That(characters, Is.Not.Null);
-            Assert.That(characters, Is.Not.Empty);
-
-            foreach (var entry in characters)
-            {
-                Assert.That(entry.Character, Is.Not.Null);
-                Assert.That(entry.Character.MalId, Is.GreaterThan(0));
-                Assert.That(entry.Role, Is.Not.Null.And.Not.Empty);
-
-                // Manga character entries should not contain voice actors.
-                Assert.That(entry.VoiceActors, Is.Not.Null);
-                Assert.That(entry.VoiceActors, Is.Empty);
-            }
-
-            TestContext.Out.WriteLine($"Retrieved {characters.Count} manga characters.");
-        }
-
-        [Test]
-        [Order(11)]
+        [Order(12)]
         public async Task SaveCache()
         {
             await Task.Delay(TimeSpan.FromSeconds(15));

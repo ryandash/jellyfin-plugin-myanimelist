@@ -1,29 +1,36 @@
 using Microsoft.Extensions.Logging;
 using NUnit.Framework;
 
-namespace UnitTestProject;
-
 public sealed class NUnitLogger : ILogger
 {
-    public IDisposable? BeginScope<TState>(TState state)
-        where TState : notnull
-        => null;
+    private readonly string _categoryName;
 
-    public bool IsEnabled(LogLevel logLevel) => true;
-
-    public void Log<TState>(
-        LogLevel logLevel,
-        EventId eventId,
-        TState state,
-        Exception? exception,
-        Func<TState, Exception?, string> formatter)
+    public NUnitLogger(string categoryName = "MyAnimeList")
     {
-        TestContext.Progress.WriteLine(
-            $"{logLevel}: {formatter(state, exception)}");
+        _categoryName = categoryName;
+    }
+
+    public IDisposable BeginScope<TState>(TState state) where TState : notnull => NullScope.Instance;
+
+    public bool IsEnabled(LogLevel logLevel) => logLevel != LogLevel.None;
+
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+    {
+        if (!IsEnabled(logLevel))
+            return;
+
+        string message = formatter(state, exception);
+
+        TestContext.Out.WriteLine($"[{DateTime.Now:HH:mm:ss}] [{logLevel}] [{_categoryName}] {message}");
 
         if (exception != null)
-        {
-            TestContext.Progress.WriteLine(exception.ToString());
-        }
+            TestContext.Out.WriteLine(exception.ToString());
+    }
+
+    private sealed class NullScope : IDisposable
+    {
+        public static readonly NullScope Instance = new();
+
+        public void Dispose() { }
     }
 }
