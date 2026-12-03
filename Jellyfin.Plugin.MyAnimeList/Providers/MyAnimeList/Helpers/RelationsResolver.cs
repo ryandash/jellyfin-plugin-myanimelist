@@ -111,7 +111,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
             return result;
         }
 
-        private static async Task<List<AnimeFullCacheDto>> FindNextSeasonPathAsync(AnimeFullCacheDto current, HashSet<long> visited, CancellationToken cancellationToken)
+        private static async Task<AnimeFullCacheDto> FindNextSeasonAsync(AnimeFullCacheDto current, HashSet<long> visited, CancellationToken cancellationToken)
         {
             if (current?.MalId is null)
                 return null;
@@ -120,77 +120,70 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
             if (!visited.Add(currentId))
                 return null;
 
-            var sequelIds = await GetRelatedAnimeIdsAsync(currentId, "Sequel", cancellationToken).ConfigureAwait(false);
-            if (sequelIds.Count == 0)
-                return null;
-
-            List<AnimeFullCacheDto> bestPath = null;
-            List<AnimeFullCacheDto> firstOvaPath = null;
-            int bestPriority = int.MaxValue;
-
-            foreach (var sequelId in sequelIds.Distinct())
+            try
             {
-                if (visited.Contains(sequelId))
-                    continue;
+                var sequelIds = await GetRelatedAnimeIdsAsync(currentId, "Sequel", cancellationToken).ConfigureAwait(false);
+                if (sequelIds.Count == 0)
+                    return null;
 
-                var sequel = await JikanAPI.GetAnimeFullAsync(sequelId, cancellationToken).ConfigureAwait(false);
-                if (sequel?.MalId is null || sequel.Type is null)
-                    continue;
+                AnimeFullCacheDto bestAnime = null;
+                AnimeFullCacheDto firstOva = null;
+                int bestPriority = int.MaxValue;
 
-                List<AnimeFullCacheDto> candidatePath;
-
-                if (IsOva(sequel))
+                foreach (var sequelId in sequelIds.Distinct())
                 {
-                    var laterPath = await FindNextSeasonPathAsync(sequel, [.. visited], cancellationToken).ConfigureAwait(false);
+                    if (visited.Contains(sequelId))
+                        continue;
 
-                    if (laterPath is not null && laterPath.Count > 0 && !IsOva(laterPath[^1]))
+                    var sequel = await JikanAPI.GetAnimeFullAsync(sequelId, cancellationToken).ConfigureAwait(false);
+                    if (sequel?.MalId is null || sequel.Type is null)
+                        continue;
+
+                    AnimeFullCacheDto candidate;
+
+                    if (IsOva(sequel))
                     {
-                        candidatePath = [sequel, .. laterPath];
+                        var later = await FindNextSeasonAsync(sequel, visited, cancellationToken).ConfigureAwait(false);
+
+                        candidate = later is not null && !IsOva(later)
+                            ? later
+                            : sequel;
+                    }
+                    else if (IsSkippableIntermediate(sequel))
+                    {
+                        candidate = await FindNextSeasonAsync(sequel, visited, cancellationToken).ConfigureAwait(false);
+
+                        if (candidate is null)
+                            continue;
                     }
                     else
                     {
-                        candidatePath = [sequel];
+                        candidate = sequel;
+                    }
+
+                    if (IsOva(candidate))
+                    {
+                        firstOva ??= candidate;
+                        continue;
+                    }
+
+                    int priority = GetTypePriority(candidate.Type);
+                    if (priority < bestPriority)
+                    {
+                        bestAnime = candidate;
+                        bestPriority = priority;
+
+                        if (priority == 0)
+                            break;
                     }
                 }
-                else if (IsSkippableIntermediate(sequel))
-                {
-                    var laterPath = await FindNextSeasonPathAsync(sequel, [.. visited], cancellationToken).ConfigureAwait(false);
-                    if (laterPath is null || laterPath.Count == 0)
-                        continue;
 
-                    candidatePath = [sequel, .. laterPath];
-                }
-                else
-                {
-                    candidatePath = [sequel];
-                }
-
-                var candidate = candidatePath[^1];
-                if (IsOva(candidate))
-                {
-                    firstOvaPath ??= candidatePath;
-                    continue;
-                }
-
-                int priority = GetTypePriority(candidate.Type);
-                if (priority < bestPriority)
-                {
-                    bestPath = candidatePath;
-                    bestPriority = priority;
-
-                    if (priority == 0)
-                        break;
-                }
+                return bestAnime ?? firstOva;
             }
-
-            return bestPath ?? firstOvaPath;
-        }
-
-        private static async Task<AnimeFullCacheDto> FindNextSeasonAsync(AnimeFullCacheDto current, HashSet<long> visited, CancellationToken cancellationToken)
-        {
-            var path = await FindNextSeasonPathAsync(current, visited, cancellationToken).ConfigureAwait(false);
-
-            return path?.LastOrDefault();
+            finally
+            {
+                visited.Remove(currentId);
+            }
         }
 
         public static async Task<AnimeFullCacheDto> GetCurrentAnimeSeasonAsync(ILogger _log, long malId, int similarityConfidence, int seasonNumber, CancellationToken cancellationToken)
