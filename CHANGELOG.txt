@@ -1,28 +1,9 @@
-ed90cf3 Update Jellyfin.Plugin.MyAnimeList.csproj
+801f188 Update RelationsResolver.cs
 
-- Bump version
+- Cleanup new relations implementation a bit
 
-6a20eb0 Adjust Character Storing for Manga
+21d76f4 Improved Anime Season Relation Traversal
 
-- Store Manga character ids information separately from Anime
+- Updated RelationsResolver implementation to improve season detection and sequel traversal, particularly for anime franchises containing multiple OVAs, specials, movies, and split cours.
 
-a8087cc Add unit and integration tests for season-folder [mal-<id>] tag
-f21d52a Document season-folder [mal-<id>] tag in README
-f7120ae Support [mal-<id>] tag in numbered season folder names
-4650194 Update JikanURLsAndKeys.cs
-
-- Add missing page number to URL
-
-8e3a77a Optimizations + Cleanup
-
-- Pass cancellation tokens through methods to apply cancellation quicker
-
-- Avoid fetching all episodes when requesting SeasonInfo; fetch only the episode page containing the requested episode. This should reduce API calls and provide a minor performance improvement.
-
-- Fix warnings in Integration tests
-
-- Bump Cache verison
-
-- Minor cleanup and bug fixes
-
-a9ed6f8 Update manifest
+803d88d Update manifest

@@ -9,6 +9,14 @@
     "imageUrl": "",
     "versions": [
       {
+        "version": "12.4.3.0",
+        "changelog": "https://github.com/ryandash/jellyfin-plugin-myanimelist/releases/tag/v12.4.3.0",
+        "targetAbi": "12.4.0",
+        "sourceUrl": "https://github.com/ryandash/jellyfin-plugin-myanimelist/releases/download/v12.4.3.0/myanimelist_12.4.3.0.zip",
+        "checksum": "12e070f53b243d520e0166682805e60b",
+        "timestamp": "2026-12-03T21:01:39Z"
+      },
+      {
         "version": "12.4.2.0",
         "changelog": "https://github.com/ryandash/jellyfin-plugin-myanimelist/releases/tag/v12.4.2.0",
         "targetAbi": "12.4.0",
