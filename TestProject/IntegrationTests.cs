@@ -269,7 +269,22 @@ namespace UnitTestProject
         }
 
         [Test]
-        [Order(12)]
+        [Order(10)]
+        public async Task GetSeasonKikanshanoMahouwaTokubetsudesu()
+        {
+            SeasonInfo seasonInfo = new SeasonInfo
+            {
+                Path = Path.Combine(libraryLocation, "Kikansha no Mahou wa Tokubetsu desu"),
+                IndexNumber = 2,
+            };
+
+            AnimeFullCacheDto seasonAnime = await _searchHelper.GetAnimeAsync(_log, seasonInfo, CancellationToken.None, false);
+            Assert.That(seasonAnime, Is.Not.Null);
+            Assert.That(seasonAnime.MalId, Is.EqualTo(57612));
+        }
+
+        [Test]
+        [Order(11)]
         public async Task SaveCache()
         {
             await Task.Delay(TimeSpan.FromSeconds(15));

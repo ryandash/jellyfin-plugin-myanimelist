@@ -56,15 +56,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
                 _ => false
             };
 
-        private static bool IsSpecialTitle(string title) => title.Contains("Special", StringComparison.OrdinalIgnoreCase) && !title.Contains("TV Special", StringComparison.OrdinalIgnoreCase);
-
-        private static bool IsSpecial(AnimeFullCacheDto anime)
-        {
-            if (string.Equals(anime?.Type, "Special", StringComparison.OrdinalIgnoreCase))
-                return true;
-
-            return (anime?.Titles ?? []).Any(t => t.Title is not null && IsSpecialTitle(t.Title));
-        }
+        private static bool IsSpecial(AnimeFullCacheDto anime) => string.Equals(anime?.Type, "Special", StringComparison.OrdinalIgnoreCase);
 
         private static bool IsPart(AnimeFullCacheDto anime) => (anime?.Titles ?? []).Any(t => t.Title is not null && IsPartTwoOrLater(t.Title));
 
