@@ -1,9 +1,5 @@
-801f188 Update RelationsResolver.cs
+9538f12 Remove "Special" check in Title
 
-- Cleanup new relations implementation a bit
+- Remove check for the word "Special" in anime title which fixes anime such as https://myanimelist.net/anime/54852/Kikansha_no_Mahou_wa_Tokubetsu_desu
 
-21d76f4 Improved Anime Season Relation Traversal
-
-- Updated RelationsResolver implementation to improve season detection and sequel traversal, particularly for anime franchises containing multiple OVAs, specials, movies, and split cours.
-
-803d88d Update manifest
+a74c31b Update manifest
