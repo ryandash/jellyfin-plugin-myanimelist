@@ -1,4 +1,4 @@
-using JikanDotNet;
+using Tenrai;
 
 namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.DTOs
 {

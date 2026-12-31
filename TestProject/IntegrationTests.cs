@@ -285,6 +285,24 @@ namespace UnitTestProject
 
         [Test]
         [Order(11)]
+        public async Task GetSeasonXingMan()
+        {
+            SeasonInfo seasonInfo = new SeasonInfo
+            {
+                Path = Path.Combine(libraryLocation, "Xing Man (2026)"),
+                IndexNumber = 1
+            };
+
+            AnimeFullCacheDto anime = await _searchHelper.GetAnimeAsync(_log, seasonInfo, CancellationToken.None, false);
+            Assert.That(anime, Is.Not.Null);
+            Assert.That(anime.MalId, Is.Not.Null);
+            TestContext.Out.WriteLine(anime.MalId.ToString());
+            // Result: Xing Man
+            Assert.That(anime.MalId, Is.EqualTo(62748));
+        }
+
+        [Test]
+        [Order(12)]
         public async Task SaveCache()
         {
             await Task.Delay(TimeSpan.FromSeconds(15));

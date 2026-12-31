@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Jellyfin.Plugin.MyAnimeList</RootNamespace>
     
-    <Version>12.4.3.1</Version>
+    <Version>12.4.4.0</Version>
 
     <DebugType>none</DebugType>
     <IsPublishable>false</IsPublishable>
@@ -19,14 +19,14 @@
   <ItemGroup>
     <PackageReference Include="FuzzierSharp" Version="3.0.1" />
     <PackageReference Include="Jellyfin.Controller" Version="12.4.0" />
-    <PackageReference Include="JikanDotNet" Version="2.10.4" />
     <PackageReference Include="LiteDB" Version="5.0.21" />
+    <PackageReference Include="Tenrai.Net" Version="4.1.0" />
   </ItemGroup>
 
   <Target Name="CopyPluginDependencies" AfterTargets="Build">
     <ItemGroup>
       <PluginDeps Include="$(NuGetPackageRoot)fuzziersharp\*\lib\netstandard2.1\FuzzierSharp.dll" />
-      <PluginDeps Include="$(NuGetPackageRoot)jikandotnet\*\lib\net8.0\JikanDotNet.dll" />
+      <PluginDeps Include="$(NuGetPackageRoot)tenrai.net\*\lib\net10.0\Tenrai.dll" />
       <PluginDeps Include="$(NuGetPackageRoot)litedb\*\lib\netstandard2.0\LiteDB.dll" />
     </ItemGroup>
 
@@ -36,7 +36,7 @@
   <Target Name="CleanPluginDependencies" BeforeTargets="Clean">
     <ItemGroup>
       <PluginDeps Include="$(OutDir)FuzzierSharp.dll" />
-      <PluginDeps Include="$(OutDir)JikanDotNet.dll" />
+      <PluginDeps Include="$(OutDir)Tenrai.dll" />
       <PluginDeps Include="$(OutDir)LiteDB.dll" />
     </ItemGroup>
 

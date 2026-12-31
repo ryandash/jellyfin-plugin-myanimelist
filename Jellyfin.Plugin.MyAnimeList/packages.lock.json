@@ -21,17 +21,17 @@
           "Microsoft.Extensions.Configuration.Binder": "10.0.14"
         }
       },
-      "JikanDotNet": {
-        "type": "Direct",
-        "requested": "[2.10.4, )",
-        "resolved": "2.10.4",
-        "contentHash": "XFmeM4D8Pw9tvXtnYeva4e6JwTXv51jfgkLfwuh1KO/ysNmkzPrbnfZ+Tla9/cK0fltcR1kAZiu4Qht1miLI8A=="
-      },
       "LiteDB": {
         "type": "Direct",
         "requested": "[5.0.21, )",
         "resolved": "5.0.21",
         "contentHash": "ykJ7ffFl7P9YQKR/PLci6zupiLrsSCNkOTiw6OtzntH7d2kCYp5L1+3a/pksKgTEHcJBoPXFtg7VZSGVBseN9w=="
+      },
+      "Tenrai.Net": {
+        "type": "Direct",
+        "requested": "[4.1.0, )",
+        "resolved": "4.1.0",
+        "contentHash": "VUt6TYoId06g9Rw1ZntKMBbFpmU5J3bbt2JQAFxXD8mXuYNy4MI0E78YUyYE0U5z/daDPNMmjZmKr0AxBqzS0w=="
       },
       "Diacritics": {
         "type": "Transitive",

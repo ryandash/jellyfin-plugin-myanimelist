@@ -1,8 +1,5 @@
 using Jellyfin.Plugin.MyAnimeList.Configuration;
 using Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.DTOs;
-using JikanDotNet;
-using JikanDotNet.Config;
-using JikanDotNet.Exceptions;
 using LiteDB;
 using MediaBrowser.Common.Configuration;
 using System;
@@ -14,6 +11,9 @@ using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using Tenrai;
+using Tenrai.Config;
+using Tenrai.Exceptions;
 
 namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 {
@@ -22,8 +22,8 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         private static bool _initialized;
         private static readonly object InitLock = new();
         private static ICacheStore Cache;
-        private static Jikan _primaryClient;
-        private static Jikan _backupClient;
+        private static TenraiClient _primaryClient;
+        private static TenraiClient _backupClient;
         private static string _primaryUrl;
         private static string _backupUrl;
         private static readonly PluginConfiguration DefaultConfig = new();
@@ -76,7 +76,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                 StringComparison.OrdinalIgnoreCase);
         }
 
-        private static Jikan CreateClient(string baseUrl)
+        private static TenraiClient CreateClient(string baseUrl)
         {
             var http = new HttpClient(new JikanHeaderHandler(new HttpClientHandler()))
             {
@@ -84,7 +84,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                 Timeout = TimeSpan.FromMinutes(5)
             };
 
-            JikanClientConfiguration config = new JikanClientConfiguration();
+            TenraiClientConfiguration config = new TenraiClientConfiguration();
 
             if (IsTenrai(baseUrl))
             {
@@ -96,7 +96,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                 };
             }
 
-            return new Jikan(config, http);
+            return new TenraiClient(config, http);
         }
 
         private static readonly object ClientLock = new();
@@ -140,12 +140,14 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
             }
         }
 
-        private static async Task<JikanResult<T>> TryPrimaryThenBackup<T>(Func<Jikan, Task<T>> action, CancellationToken token)
+        private static async Task<JikanResult<T>> TryPrimaryThenBackup<T>(Func<TenraiClient, Task<T>> action, CancellationToken token)
         {
             EnsureClients();
 
             try
             {
+                Console.WriteLine($"Trying primary API: {_primaryUrl}");
+
                 return new JikanResult<T>
                 {
                     Data = await action(_primaryClient).ConfigureAwait(false),
@@ -156,8 +158,12 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
             {
                 throw;
             }
-            catch
+            catch (Exception ex)
             {
+                Console.WriteLine($"Primary API failed ({_primaryUrl}): {ex.Message}");
+
+                Console.WriteLine($"Trying backup API: {_backupUrl}");
+
                 try
                 {
                     return new JikanResult<T>
@@ -223,11 +229,11 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                             }
                         }
                     }
-                    catch (JikanRequestException ex) when (ex.ApiError?.Status == HttpStatusCode.ServiceUnavailable)
+                    catch (TenraiRequestException ex) when (ex.ApiError?.Status == HttpStatusCode.ServiceUnavailable)
                     {
                         break;
                     }
-                    catch (JikanRequestException ex) when (ex.ApiError?.Status == HttpStatusCode.InternalServerError)
+                    catch (TenraiRequestException ex) when (ex.ApiError?.Status == HttpStatusCode.InternalServerError)
                     {
                         if (attempt < maxAttempts)
                         {
@@ -386,7 +392,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         }
 
         // SEARCH METHODS
-        public static async Task<List<AnimeFullCacheDto>> SearchAnimeAsync(string query, bool nsfw, bool isMovie, CancellationToken token)
+        public static async Task<List<AnimeFullCacheDto>> SearchAnimeAsync(string query, bool nsfw, bool isMovie, int year, CancellationToken token)
         {
             var key = Keys.SearchAnime(query, nsfw, isMovie);
 
@@ -410,9 +416,14 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
             {
                 Query = query,
                 Page = 1,
-                Sfw = !nsfw,
-                Type = isMovie ? AnimeType.Movie : AnimeType.EveryType,
+                Sfw = !nsfw
             };
+            if (isMovie)
+                searchConfig.Types.Add(AnimeType.Movie);
+
+            if (year > 0)
+                searchConfig.Years = [year];
+
             var search = await TryPrimaryThenBackup(j => j.SearchAnimeAsync(searchConfig, token), token);
             var ids = search.Data.Data.Where(a => a.MalId.HasValue).Select(a => (anime: a, id: a.MalId.Value)).ToList();
             var anime = new List<AnimeFullCacheDto>();
@@ -458,8 +469,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
             {
                 Query = query,
                 Page = 1,
-                Sfw = !nsfw,
-                Type = MangaType.EveryType,
+                Sfw = !nsfw
             };
 
             var search = await TryPrimaryThenBackup(j => j.SearchMangaAsync(searchConfig, token), token);
@@ -679,7 +689,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                 .ConfigureAwait(false);
         }
 
-        private static async Task<List<AnimeCharacterIdCacheDto>> GetCharacterIndexAsync<TCharacter>(string cacheKey, string url, Func<Task<JikanResult<BaseJikanResponse<ICollection<TCharacter>>>>> fetch, Func<TCharacter, AnimeCharacterIdCacheDto> map, CancellationToken token)
+        private static async Task<List<AnimeCharacterIdCacheDto>> GetCharacterIndexAsync<TCharacter>(string cacheKey, string url, Func<Task<JikanResult<BaseTenraiResponse<ICollection<TCharacter>>>>> fetch, Func<TCharacter, AnimeCharacterIdCacheDto> map, CancellationToken token)
         {
             return await GetOrFetchAsync(
                 cacheKey,
