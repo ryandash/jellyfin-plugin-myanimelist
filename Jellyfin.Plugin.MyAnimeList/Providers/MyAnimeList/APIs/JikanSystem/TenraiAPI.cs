@@ -23,14 +23,14 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         private static readonly object InitLock = new();
         private static ICacheStore Cache;
         private static TenraiClient _primaryClient;
-        private static TenraiClient _backupClient;
+        //private static TenraiClient _backupClient;
         private static string _primaryUrl;
-        private static string _backupUrl;
+        //private static string _backupUrl;
         private static readonly PluginConfiguration DefaultConfig = new();
         private static PluginConfiguration _config => Plugin.Instance?.Configuration ?? DefaultConfig;
         private static readonly string defaultPrimaryBaseUrl = "api.tenrai.org";
         private static readonly string defaultPrimary = $"https://{defaultPrimaryBaseUrl}/v1/";
-        private static readonly string defaultBackup = "https://jikanapi.freemyip.com/v4/";
+        //private static readonly string defaultBackup = "https://jikanapi.freemyip.com/v4/";
         private static TimeSpan BackupExpiry => TimeSpan.FromDays(_config.CacheBackupOtherTime);
         private static TimeSpan SearchExpiry => TimeSpan.FromMinutes(_config.CacheSearchTime);
 
@@ -107,14 +107,19 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                 ? defaultPrimary
                 : _config.PrimaryJikanUrl;
 
-            var b = string.IsNullOrWhiteSpace(_config.BackupJikanUrl)
-                ? defaultBackup
-                : _config.BackupJikanUrl;
+            //var b = string.IsNullOrWhiteSpace(_config.BackupJikanUrl)
+            //    ? defaultBackup
+            //    : _config.BackupJikanUrl;
 
-            if (_primaryClient != null && _backupClient != null && p == _primaryUrl && b == _backupUrl)
+            if (_primaryClient != null && p == _primaryUrl)
             {
                 return;
             }
+
+            //if (_primaryClient != null && _backupClient != null && p == _primaryUrl && b == _backupUrl)
+            //{
+            //    return;
+            //}
 
             lock (ClientLock)
             {
@@ -122,9 +127,9 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                     ? defaultPrimary
                     : _config.PrimaryJikanUrl;
 
-                b = string.IsNullOrWhiteSpace(_config.BackupJikanUrl)
-                    ? defaultBackup
-                    : _config.BackupJikanUrl;
+                //b = string.IsNullOrWhiteSpace(_config.BackupJikanUrl)
+                //    ? defaultBackup
+                //    : _config.BackupJikanUrl;
 
                 if (_primaryClient == null || p != _primaryUrl)
                 {
@@ -132,11 +137,11 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                     _primaryUrl = p;
                 }
 
-                if (_backupClient == null || b != _backupUrl)
-                {
-                    _backupClient = CreateClient(b);
-                    _backupUrl = b;
-                }
+                //if (_backupClient == null || b != _backupUrl)
+                //{
+                //    _backupClient = CreateClient(b);
+                //    _backupUrl = b;
+                //}
             }
         }
 
@@ -156,21 +161,21 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
             {
                 throw;
             }
-            catch
-            {
-                try
-                {
-                    return new JikanResult<T>
-                    {
-                        Data = await action(_backupClient).ConfigureAwait(false),
-                        IsTenrai = IsTenrai(_backupUrl)
-                    };
-                }
-                catch (OperationCanceledException)
-                {
-                    throw;
-                }
-            }
+            //catch
+            //{
+            //    try
+            //    {
+            //        return new JikanResult<T>
+            //        {
+            //            Data = await action(_backupClient).ConfigureAwait(false),
+            //            IsTenrai = IsTenrai(_backupUrl)
+            //        };
+            //    }
+            //    catch (OperationCanceledException)
+            //    {
+            //        throw;
+            //    }
+            //}
         }
 
         // Handles fetching data with caching and in-flight request deduplication

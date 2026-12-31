@@ -14,10 +14,10 @@
                             <label class="inputLabel">Primary Jikan URL</label>
                             <input is="emby-input" id="primaryURL" placeholder="https://api.tenrai.org/v1/" />
                         </div>
-                        <div class="inputContainer">
+                        <!--<div class="inputContainer">
                             <label class="inputLabel">Backup Jikan URL</label>
                             <input is="emby-input" id="backupURL" placeholder="https://jikanapi.freemyip.com/v4/" />
-                        </div>
+                        </div>-->
                         <div class="selectContainer">
                             <label class="selectLabel" for="titleLanguage">Title Language</label>
                             <select is="emby-select" id="titleLanguage" name="titleLanguage" class="emby-select-withcolor emby-select">
@@ -329,7 +329,7 @@
 
                         ApiClient.getPluginConfiguration(MyAnimeListConfigurationPage.pluginUniqueId).then(function (config) {
                             document.getElementById("primaryURL").value = config.PrimaryJikanUrl || "";
-                            document.getElementById("backupURL").value = config.BackupJikanUrl || "";
+                            //document.getElementById("backupURL").value = config.BackupJikanUrl || "";
 
                             document.getElementById("titleLanguage").value = config.TitlePreference || "Localized";
                             document.getElementById("originalTitleLanguage").value = config.OriginalTitlePreference || "Localized";
@@ -364,7 +364,7 @@
 
                         ApiClient.getPluginConfiguration(MyAnimeListConfigurationPage.pluginUniqueId).then(function (config) {
                             config.PrimaryJikanUrl = document.getElementById("primaryURL").value;
-                            config.BackupJikanUrl = document.getElementById("backupURL").value;
+                            //config.BackupJikanUrl = document.getElementById("backupURL").value;
 
                             config.TitlePreference = document.getElementById("titleLanguage").value;
                             config.OriginalTitlePreference = document.getElementById("originalTitleLanguage").value;

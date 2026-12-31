@@ -33,7 +33,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Configuration
         public PluginConfiguration()
         {
             PrimaryJikanUrl = "";
-            BackupJikanUrl = "";
+            //BackupJikanUrl = "";
             TitlePreference = TitlePreferenceType.Localized;
             OriginalTitlePreference = TitlePreferenceType.JapaneseRomaji;
             PersonLanguageFilterPreference = LanguageFilterType.All;
@@ -59,7 +59,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Configuration
         }
 
         public string PrimaryJikanUrl { get; set; }
-        public string BackupJikanUrl { get; set; }
+        //public string BackupJikanUrl { get; set; }
 
         // === Title Settings ===
         public TitlePreferenceType TitlePreference { get; set; }
