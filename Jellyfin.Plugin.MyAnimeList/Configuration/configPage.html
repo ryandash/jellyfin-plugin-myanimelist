@@ -21,25 +21,25 @@
                         <div class="selectContainer">
                             <label class="selectLabel" for="titleLanguage">Title Language</label>
                             <select is="emby-select" id="titleLanguage" name="titleLanguage" class="emby-select-withcolor emby-select">
-                                <option id="optLanguageLocalized" value="Localized">Localized</option>
-                                <option id="optLanguageJapanese" value="Japanese">Japanese</option>
-                                <option id="optLanguageJapaneseRomaji" value="JapaneseRomaji">Romaji</option>
+                                <option value="Localized">Localized</option>
+                                <option value="Japanese">Japanese</option>
+                                <option value="JapaneseRomaji">Romaji</option>
                             </select>
                         </div>
                         <div class="selectContainer">
                             <label class="selectLabel" for="originalTitleLanguage">Original Title Language</label>
                             <select is="emby-select" id="originalTitleLanguage" name="originalTitleLanguage" class="emby-select-withcolor emby-select">
-                                <option id="optLanguageLocalized" value="Localized">Localized</option>
-                                <option id="optLanguageJapanese" value="Japanese">Japanese</option>
-                                <option id="optLanguageJapaneseRomaji" value="JapaneseRomaji">Romaji</option>
+                                <option value="Localized">Localized</option>
+                                <option value="Japanese">Japanese</option>
+                                <option value="JapaneseRomaji">Romaji</option>
                             </select>
                         </div>
                         <div class="selectContainer">
                             <label class="selectLabel" for="filterPeopleByLanguage">Filter People by Language Preference</label>
                             <select is="emby-select" id="filterPeopleByLanguage" name="filterPeopleByLanguage" class="emby-select-withcolor emby-select">
-                                <option id="optLanguageLocalized" value="Localized">Localized</option>
-                                <option id="optLanguageJapanese" value="Japanese">Japanese</option>
-                                <option id="optLanguageAll" value="All">Do not filter</option>
+                                <option value="Localized">Localized</option>
+                                <option value="Japanese">Japanese</option>
+                                <option value="All">Do not filter</option>
                             </select>
                             <div class="fieldDescription">Only include people matching the selected language. Choosing “Localized” will include all except Japanese voice actors.</div>
                         </div>
@@ -111,7 +111,7 @@
                                 <table style="width: 100%; border-collapse: collapse; table-layout: fixed">
                                     <thead>
                                         <tr>
-                                            <th style="width: 25%; text-align: left; padding: 0 5px 5px 0">
+                                            <th style="width: 20%; text-align: left; padding: 0 5px 5px 0">
                                                 Series Metadata
                                                 <label class="emby-checkbox-label metadataSelectAll" style="display: inline-flex">
                                                     <input id="seriesMetadataSelectAll" type="checkbox" is="emby-checkbox" />
@@ -119,7 +119,7 @@
                                                 </label>
                                             </th>
 
-                                            <th style="width: 25%; text-align: left; padding: 0 5px 5px 0">
+                                            <th style="width: 20%; text-align: left; padding: 0 5px 5px 0">
                                                 Season Metadata
                                                 <label class="emby-checkbox-label metadataSelectAll" style="display: inline-flex">
                                                     <input id="seasonMetadataSelectAll" type="checkbox" is="emby-checkbox" />
@@ -127,7 +127,7 @@
                                                 </label>
                                             </th>
 
-                                            <th style="width: 25%; text-align: left; padding: 0 5px 5px 0">
+                                            <th style="width: 20%; text-align: left; padding: 0 5px 5px 0">
                                                 Episode Metadata
                                                 <label class="emby-checkbox-label metadataSelectAll" style="display: inline-flex">
                                                     <input id="episodeMetadataSelectAll" type="checkbox" is="emby-checkbox" />
@@ -135,7 +135,7 @@
                                                 </label>
                                             </th>
 
-                                            <th style="width: 25%; text-align: left; padding: 0 5px 5px 0">
+                                            <th style="width: 20%; text-align: left; padding: 0 5px 5px 0">
                                                 Movie Metadata
                                                 <label class="emby-checkbox-label metadataSelectAll" style="display: inline-flex">
                                                     <input id="movieMetadataSelectAll" type="checkbox" is="emby-checkbox" />
@@ -143,7 +143,7 @@
                                                 </label>
                                             </th>
 
-                                            <th style="width: 25%; text-align: left; padding: 0 5px 5px 0">
+                                            <th style="width: 20%; text-align: left; padding: 0 5px 5px 0">
                                                 Manga Metadata
                                                 <label class="emby-checkbox-label metadataSelectAll" style="display: inline-flex">
                                                     <input id="mangaMetadataSelectAll" type="checkbox" is="emby-checkbox" />
@@ -203,209 +203,244 @@
                 </div>
             </div>
             <script type="text/javascript">
-                const baseMetadataConfiguration = [
-                    { key: "Name", label: "Name" },
-                    { key: "OriginalTitle", label: "Original Title" },
-                    { key: "Overview", label: "Overview" },
-                    { key: "ProductionYear", label: "Production Year" },
-                    { key: "PremiereDate", label: "Premiere Date" },
-                    { key: "EndDate", label: "End Date" },
-                    { key: "RunTime", label: "Runtime" },
-                    { key: "CommunityRating", label: "Community Rating" }
-                ];
-                const commonMetadataFields = [
-                    ...baseMetadataConfiguration,
-                    { key: "ParentalRating", label: "Parental Rating" },
-                    { key: "Genres", label: "Genres" },
-                    { key: "Studios", label: "Studios" },
-                    { key: "People", label: "People" },
-                    { key: "Tags", label: "Tags" },
-                    { key: "TrailerUrl", label: "Trailer URL" }
-                ];
+                (function () {
+                    const baseMetadataConfiguration = [
+                        { key: "Name", label: "Name" },
+                        { key: "OriginalTitle", label: "Original Title" },
+                        { key: "Overview", label: "Overview" },
+                        { key: "ProductionYear", label: "Production Year" },
+                        { key: "PremiereDate", label: "Premiere Date" },
+                        { key: "EndDate", label: "End Date" },
+                        { key: "RunTime", label: "Runtime" },
+                        { key: "CommunityRating", label: "Community Rating" }
+                    ];
+                    const commonMetadataFields = [
+                        ...baseMetadataConfiguration,
+                        { key: "ParentalRating", label: "Parental Rating" },
+                        { key: "Genres", label: "Genres" },
+                        { key: "Studios", label: "Studios" },
+                        { key: "People", label: "People" },
+                        { key: "Tags", label: "Tags" },
+                        { key: "TrailerUrl", label: "Trailer URL" }
+                    ];
 
-                const metadataFields = {
-                    Series: [...commonMetadataFields, { key: "Status", label: "Status" }, { key: "AirDays", label: "Air Days" }, { key: "AirTime", label: "Air Time" }],
+                    const metadataFields = {
+                        Series: [...commonMetadataFields, { key: "Status", label: "Status" }, { key: "AirDays", label: "Air Days" }, { key: "AirTime", label: "Air Time" }],
 
-                    Season: [...commonMetadataFields],
+                        Season: [...commonMetadataFields],
 
-                    Episode: [...baseMetadataConfiguration],
+                        Episode: [...baseMetadataConfiguration],
 
-                    Movie: [...commonMetadataFields],
+                        Movie: [...commonMetadataFields],
 
-                    Manga: [{ key: "SeriesName", label: "Series Name" }, { key: "Name", label: "Name" }, { key: "Chapters", label: "Chapters" }, { key: "Volumes", label: "Volumes" },
-                            { key: "Overview", label: "Overview" }, {key: "ProductionYear", label: "Production Year" }, { key: "CommunityRating", label: "Community Rating" },
-                            { key: "Genres", label: "Genres" }, { key: "Studios", label: "Studios" }, { key: "People", label: "People" }, { key: "Tags", label: "Tags" }]
-                };
+                        Manga: [{ key: "SeriesName", label: "Series Name" }, { key: "Name", label: "Name" }, { key: "Chapters", label: "Chapters" }, { key: "Volumes", label: "Volumes" },
+                                { key: "Overview", label: "Overview" }, {key: "ProductionYear", label: "Production Year" }, { key: "CommunityRating", label: "Community Rating" },
+                                { key: "Genres", label: "Genres" }, { key: "Studios", label: "Studios" }, { key: "People", label: "People" }, { key: "Tags", label: "Tags" }]
+                    };
 
-                function createMetadataCheckboxes(type, config) {
-                    const container = document.getElementById(type.charAt(0).toLowerCase() + type.slice(1) + "MetadataFields");
+                    function createMetadataCheckboxes(type, config) {
+                        const container = document.getElementById(type.charAt(0).toLowerCase() + type.slice(1) + "MetadataFields");
 
-                    const selectAll = document.getElementById(type.charAt(0).toLowerCase() + type.slice(1) + "MetadataSelectAll");
+                        const selectAll = document.getElementById(type.charAt(0).toLowerCase() + type.slice(1) + "MetadataSelectAll");
 
-                    if (!container || !selectAll) {
-                        console.error("MyAnimeList: Could not find metadata controls for " + type);
-                        return;
-                    }
+                        if (!container || !selectAll) {
+                            console.error("MyAnimeList: Could not find metadata controls for " + type);
+                            return;
+                        }
 
-                    container.innerHTML = "";
+                        container.innerHTML = "";
 
-                    config = config || {};
+                        config = config || {};
 
-                    metadataFields[type].forEach(function (field) {
-                        const label = document.createElement("label");
-                        label.className = "emby-checkbox-label";
+                        metadataFields[type].forEach(function (field) {
+                            const label = document.createElement("label");
+                            label.className = "emby-checkbox-label";
 
-                        const checkbox = document.createElement("input");
+                            const checkbox = document.createElement("input");
 
-                        checkbox.type = "checkbox";
-                        checkbox.setAttribute("is", "emby-checkbox");
+                            checkbox.type = "checkbox";
+                            checkbox.setAttribute("is", "emby-checkbox");
 
-                        checkbox.dataset.metadataType = type;
-                        checkbox.dataset.metadataField = field.key;
+                            checkbox.dataset.metadataType = type;
+                            checkbox.dataset.metadataField = field.key;
 
-                        checkbox.checked = config[field.key] !== false;
+                            checkbox.checked = config[field.key] !== false;
 
-                        const span = document.createElement("span");
-                        span.textContent = field.label;
+                            const span = document.createElement("span");
+                            span.textContent = field.label;
 
-                        label.appendChild(checkbox);
-                        label.appendChild(span);
+                            label.appendChild(checkbox);
+                            label.appendChild(span);
 
-                        container.appendChild(label);
-                    });
+                            container.appendChild(label);
+                        });
 
-                    const fieldCheckboxes = container.querySelectorAll("input[data-metadata-field]");
+                        const fieldCheckboxes = container.querySelectorAll("input[data-metadata-field]");
 
-                    function updateSelectAllState() {
-                        const checkedCount = Array.from(fieldCheckboxes).filter(function (checkbox) {
-                            return checkbox.checked;
-                        }).length;
+                        function updateSelectAllState() {
+                            const checkedCount = Array.from(fieldCheckboxes).filter(function (checkbox) {
+                                return checkbox.checked;
+                            }).length;
 
-                        selectAll.checked = checkedCount === fieldCheckboxes.length;
+                            selectAll.checked = checkedCount === fieldCheckboxes.length;
 
-                        selectAll.indeterminate = checkedCount > 0 && checkedCount < fieldCheckboxes.length;
-                    }
+                            selectAll.indeterminate = checkedCount > 0 && checkedCount < fieldCheckboxes.length;
+                        }
 
-                    selectAll.addEventListener("change", function () {
-                        const enable = selectAll.checked;
+                        selectAll.onchange = function () {
+                            const enable = selectAll.checked;
+
+                            container.querySelectorAll("input[data-metadata-field]")
+                                .forEach(function (checkbox) {
+                                    checkbox.checked = enable;
+                                });
+
+                            selectAll.indeterminate = false;
+                        };
 
                         fieldCheckboxes.forEach(function (checkbox) {
-                            checkbox.checked = enable;
+                            checkbox.addEventListener("change", updateSelectAllState);
                         });
 
-                        selectAll.indeterminate = false;
-                    });
+                        updateSelectAllState();
+                    }
 
-                    fieldCheckboxes.forEach(function (checkbox) {
-                        checkbox.addEventListener("change", updateSelectAllState);
-                    });
+                    function saveMetadataConfiguration(type, config) {
+                        const containerId = type.charAt(0).toLowerCase() + type.slice(1) + "MetadataFields";
 
-                    updateSelectAllState();
-                }
+                        const container = document.getElementById(containerId);
 
-                function saveMetadataConfiguration(type, config) {
-                    const containerId = type.charAt(0).toLowerCase() + type.slice(1) + "MetadataFields";
+                        config = config || {};
 
-                    const container = document.getElementById(containerId);
+                        container.querySelectorAll("input[type=checkbox]").forEach(function (checkbox) {
+                            const field = checkbox.dataset.metadataField;
 
-                    config = config || {};
-
-                    container.querySelectorAll("input[type=checkbox]").forEach(function (checkbox) {
-                        const field = checkbox.dataset.metadataField;
-
-                        config[field] = checkbox.checked;
-                    });
-
-                    return config;
-                }
-
-                var MyAnimeListConfigurationPage = {
-                    pluginUniqueId: "ed04e975-f906-4b58-a250-705550810623",
-
-                    configurationLoadPromise: null,
-
-                    loadConfiguration: function () {
-                        Dashboard.showLoadingMsg();
-
-                        ApiClient.getPluginConfiguration(MyAnimeListConfigurationPage.pluginUniqueId).then(function (config) {
-                            document.getElementById("primaryURL").value = config.PrimaryJikanUrl || "";
-                            //document.getElementById("backupURL").value = config.BackupJikanUrl || "";
-
-                            document.getElementById("titleLanguage").value = config.TitlePreference || "Localized";
-                            document.getElementById("originalTitleLanguage").value = config.OriginalTitlePreference || "Localized";
-                            document.getElementById("filterPeopleByLanguage").value = config.PersonLanguageFilterPreference || "Localized";
-                            document.getElementById("personCreditPreference").value = config.PersonCreditPreference || "VoiceActors";
-
-                            document.getElementById("chkMaxPeople").value = config.MaxPeople ?? 0;
-                            document.getElementById("chkMaxGenres").value = config.MaxGenres ?? 0;
-                            document.getElementById("chkCacheBackupOtherTime").value = config.CacheBackupOtherTime ?? 0;
-                            document.getElementById("chkCacheSearchTime").value = config.CacheSearchTime ?? 0;
-
-                            document.getElementById("chkForceNewMetadata").checked = !!config.ForceNewMetadata;
-                            document.getElementById("chkEnableBestAttempt").checked = !!config.EnableBestAttempt;
-                            document.getElementById("chkExcludeSpecials").checked = !!config.ExcludeSpecials;
-                            document.getElementById("chkDisableLocalCache").checked = !!config.DisableLocalCache;
-                            document.getElementById("chkUseExternalIDs").checked = !!config.UseExternalIDs;
-                            document.getElementById("chkEnableNSFW").checked = !!config.EnableNSFW;
-                            document.getElementById("chkEnableDebug").checked = !!config.EnableDebug;
-
-                            createMetadataCheckboxes("Series", config.SeriesMetadata);
-                            createMetadataCheckboxes("Season", config.SeasonMetadata);
-                            createMetadataCheckboxes("Episode", config.EpisodeMetadata);
-                            createMetadataCheckboxes("Movie", config.MovieMetadata);
-                            createMetadataCheckboxes("Manga", config.MangaMetadata);
-
-                            Dashboard.hideLoadingMsg();
+                            config[field] = checkbox.checked;
                         });
-                    },
 
-                    saveConfiguration: function () {
-                        Dashboard.showLoadingMsg();
+                        return config;
+                    }
 
-                        ApiClient.getPluginConfiguration(MyAnimeListConfigurationPage.pluginUniqueId).then(function (config) {
-                            config.PrimaryJikanUrl = document.getElementById("primaryURL").value;
-                            //config.BackupJikanUrl = document.getElementById("backupURL").value;
+                    var MyAnimeListConfigurationPage = {
+                        pluginUniqueId: "ed04e975-f906-4b58-a250-705550810623",
 
-                            config.TitlePreference = document.getElementById("titleLanguage").value;
-                            config.OriginalTitlePreference = document.getElementById("originalTitleLanguage").value;
-                            config.PersonLanguageFilterPreference = document.getElementById("filterPeopleByLanguage").value;
-                            config.PersonCreditPreference = document.getElementById("personCreditPreference").value;  
+                        configurationLoadPromise: null,
 
-                            config.MaxPeople = document.getElementById("chkMaxPeople").value;
-                            config.MaxGenres = document.getElementById("chkMaxGenres").value;
+                        loadConfiguration: function () {
+                            if (this.configurationLoadPromise) {
+                                return this.configurationLoadPromise;
+                            }
 
-                            config.CacheBackupOtherTime = document.getElementById("chkCacheBackupOtherTime").value;
-                            config.CacheSearchTime = document.getElementById("chkCacheSearchTime").value;
-                            config.ForceNewMetadata = document.getElementById("chkForceNewMetadata").checked;
-                            config.EnableBestAttempt = document.getElementById("chkEnableBestAttempt").checked;
-                            config.ExcludeSpecials = document.getElementById("chkExcludeSpecials").checked;
-                            config.DisableLocalCache = document.getElementById("chkDisableLocalCache").checked;
-                            config.UseExternalIDs = document.getElementById("chkUseExternalIDs").checked;
-                            config.EnableNSFW = document.getElementById("chkEnableNSFW").checked;
+                            Dashboard.showLoadingMsg();
 
-                            config.EnableDebug = document.getElementById("chkEnableDebug").checked;
+                            this.configurationLoadPromise = ApiClient.getPluginConfiguration(MyAnimeListConfigurationPage.pluginUniqueId).then(function (config) {
+                                document.getElementById("primaryURL").value = config.PrimaryJikanUrl || "";
+                                //document.getElementById("backupURL").value = config.BackupJikanUrl || "";
 
-                            config.SeriesMetadata = saveMetadataConfiguration("Series", config.SeriesMetadata);
-                            config.SeasonMetadata = saveMetadataConfiguration("Season", config.SeasonMetadata);
-                            config.EpisodeMetadata = saveMetadataConfiguration("Episode", config.EpisodeMetadata);
-                            config.MovieMetadata = saveMetadataConfiguration("Movie", config.MovieMetadata);
-                            config.MangaMetadata = saveMetadataConfiguration("Manga", config.MangaMetadata);
+                                document.getElementById("titleLanguage").value = config.TitlePreference || "Localized";
+                                document.getElementById("originalTitleLanguage").value = config.OriginalTitlePreference || "Localized";
+                                document.getElementById("filterPeopleByLanguage").value = config.PersonLanguageFilterPreference || "Localized";
+                                document.getElementById("personCreditPreference").value = config.PersonCreditPreference || "VoiceActors";
 
-                            ApiClient.updatePluginConfiguration(MyAnimeListConfigurationPage.pluginUniqueId, config).then(function (result) {
-                                Dashboard.processPluginConfigurationUpdateResult(result);
+                                document.getElementById("chkMaxPeople").value = config.MaxPeople ?? 0;
+                                document.getElementById("chkMaxGenres").value = config.MaxGenres ?? 0;
+                                document.getElementById("chkCacheBackupOtherTime").value = config.CacheBackupOtherTime ?? 0;
+                                document.getElementById("chkCacheSearchTime").value = config.CacheSearchTime ?? 0;
+
+                                document.getElementById("chkForceNewMetadata").checked = !!config.ForceNewMetadata;
+                                document.getElementById("chkEnableBestAttempt").checked = !!config.EnableBestAttempt;
+                                document.getElementById("chkExcludeSpecials").checked = !!config.ExcludeSpecials;
+                                document.getElementById("chkDisableLocalCache").checked = !!config.DisableLocalCache;
+                                document.getElementById("chkUseExternalIDs").checked = !!config.UseExternalIDs;
+                                document.getElementById("chkEnableNSFW").checked = !!config.EnableNSFW;
+                                document.getElementById("chkEnableDebug").checked = !!config.EnableDebug;
+
+                                createMetadataCheckboxes("Series", config.SeriesMetadata);
+                                createMetadataCheckboxes("Season", config.SeasonMetadata);
+                                createMetadataCheckboxes("Episode", config.EpisodeMetadata);
+                                createMetadataCheckboxes("Movie", config.MovieMetadata);
+                                createMetadataCheckboxes("Manga", config.MangaMetadata);
+
+                            }).catch(function (error) {
+                                console.error("MyAnimeList: Failed to load configuration", error);
+                                Dashboard.alert("Failed to load MyAnimeList configuration. Check the browser console for details.");
+
+                            }).finally(function () {
+                                Dashboard.hideLoadingMsg();
+                                MyAnimeListConfigurationPage.configurationLoadPromise = null;
                             });
+
+                            return this.configurationLoadPromise;
+                        },
+
+                        saveConfiguration: function () {
+                            Dashboard.showLoadingMsg();
+
+                            ApiClient.getPluginConfiguration(this.pluginUniqueId).then(function (config) {
+                                config.PrimaryJikanUrl = document.getElementById("primaryURL").value;
+
+                                config.TitlePreference = document.getElementById("titleLanguage").value;
+                                config.OriginalTitlePreference = document.getElementById("originalTitleLanguage").value;
+                                config.PersonLanguageFilterPreference = document.getElementById("filterPeopleByLanguage").value;
+                                config.PersonCreditPreference = document.getElementById("personCreditPreference").value;
+
+                                config.MaxPeople = Number(document.getElementById("chkMaxPeople").value) || 0;
+                                config.MaxGenres = Number(document.getElementById("chkMaxGenres").value) || 0;
+                                config.CacheBackupOtherTime = Number(document.getElementById("chkCacheBackupOtherTime").value) || 0;
+                                config.CacheSearchTime = Number(document.getElementById("chkCacheSearchTime").value) || 0;
+
+                                config.ForceNewMetadata = document.getElementById("chkForceNewMetadata").checked;
+                                config.EnableBestAttempt = document.getElementById("chkEnableBestAttempt").checked;
+                                config.ExcludeSpecials = document.getElementById("chkExcludeSpecials").checked;
+                                config.DisableLocalCache = document.getElementById("chkDisableLocalCache").checked;
+                                config.UseExternalIDs = document.getElementById("chkUseExternalIDs").checked;
+                                config.EnableNSFW = document.getElementById("chkEnableNSFW").checked;
+                                config.EnableDebug = document.getElementById("chkEnableDebug").checked;
+
+                                config.SeriesMetadata = saveMetadataConfiguration("Series", config.SeriesMetadata);
+                                config.SeasonMetadata = saveMetadataConfiguration("Season", config.SeasonMetadata);
+                                config.EpisodeMetadata = saveMetadataConfiguration("Episode", config.EpisodeMetadata);
+                                config.MovieMetadata = saveMetadataConfiguration("Movie", config.MovieMetadata);
+                                config.MangaMetadata = saveMetadataConfiguration("Manga", config.MangaMetadata);
+
+                                return ApiClient.updatePluginConfiguration(
+                                    MyAnimeListConfigurationPage.pluginUniqueId,
+                                    config
+                                );
+                            })
+                            .then(function (result) {
+                                Dashboard.processPluginConfigurationUpdateResult(result);
+                            })
+                            .catch(function (error) {
+                                console.error("MyAnimeList: Failed to save configuration", error);
+                                Dashboard.alert("Failed to save MyAnimeList configuration.");
+                            })
+                            .finally(function () {
+                                Dashboard.hideLoadingMsg();
+                            });
+                        },
+                    };
+
+                    const page = document.getElementById("MyAnimeListConfigurationPage");
+                    const form = document.getElementById("MyAnimeListConfigurationForm");
+
+                    if (page && !page.dataset.myAnimeListEventsBound) {
+                        page.dataset.myAnimeListEventsBound = "true";
+
+                        page.addEventListener("pageshow", function () {
+                            MyAnimeListConfigurationPage.loadConfiguration();
                         });
-                    },
-                };
+                    }
 
-                document.getElementById("MyAnimeListConfigurationPage").addEventListener("pageshow", function () {
-                    MyAnimeListConfigurationPage.loadConfiguration();
-                });
+                    if (form && !form.dataset.myAnimeListEventsBound) {
+                        form.dataset.myAnimeListEventsBound = "true";
 
-                document.getElementById("MyAnimeListConfigurationForm").addEventListener("submit", function (e) {
-                    e.preventDefault();
-                    MyAnimeListConfigurationPage.saveConfiguration();
-                });
+                        form.addEventListener("submit", function (e) {
+                            e.preventDefault();
+                            MyAnimeListConfigurationPage.saveConfiguration();
+                        });
+                    }
+                })();
             </script>
         </div>
     </body>

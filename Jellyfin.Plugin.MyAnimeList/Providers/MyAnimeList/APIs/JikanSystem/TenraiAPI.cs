@@ -297,7 +297,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                 key,
                 URLs.AnimeFull(malId),
 
-                fetch: () => TryPrimaryThenBackup(j => j.GetAnimeFullDataAsync(malId, new FullDataConfig{Sfw = false, SfwStrict = false}, token), token),
+                fetch: () => TryPrimaryThenBackup(j => j.GetAnimeFullDataAsync(malId, new FullDataConfig { Sfw = false, SfwStrict = false }, token), token),
 
                 normalize: a => AnimeFullCacheDto.From(a.Data.Data),
 
