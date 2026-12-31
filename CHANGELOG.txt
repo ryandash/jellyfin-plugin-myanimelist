@@ -1,21 +1,39 @@
-165e078 Comment Out Backup URL
+d6dd537 More bug fixes + Cleanup
 
-- Comment out all Backup URL stuff relying on Tenrai API due to API breaking changes
+- Get expiry's after querying to avoid  immediately use the fallback expiry
 
-93303d1 Rename to Tenrai + Get all Search Result Pages
+- Handle more null cases
 
-- Rename some classes and variables to Tenrai instead of Jikan
+- Adjust config initialization to work properly with both testing and production
 
-- Adjust search APIs to get all results instead of just the first page
+- Change NSFW checks from server side to client side. Prevents more false positive search results.
 
-- Reduce similarity minimum to 88
+- Refactor MangaFullCacheDto to have the same format as AnimeFullCacheDto
 
-ae97152 Jikan C# to Tenrai C#
+- Fix BookInfo type missing from NameBuilder
 
-- Change to using Tenrai exclusively. API changes broke old Jikan compatibility.
+e74d5f1 Fix some potential bugs
 
-- Adjust Anime Search to use year with API search instead of filtering results by year
+- Expiration was likely falling back to the backup due to missing base address.
+
+- Fix some potential nulls
+
+- Add year to anime search key, prevents 2 anime with the same name but different years colliding
+
+- Some minor cleanup
 
 - Version bump
 
-9564e38 Update manifest
+427d6dd Update TenraiAPI.cs
+
+- Prevent null from being converted to empty list to better differentiate Tenrai returning empty list and an actual null response
+
+ccf0c55 Fix Null Episode handling
+
+- Version bump
+
+- Cache version bump
+
+- Rework error handling for null episode data
+
+2bac5c5 Update manifest
