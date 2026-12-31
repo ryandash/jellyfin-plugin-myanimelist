@@ -664,7 +664,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                 {
                     var result = await TryPrimaryThenBackup(j => j.GetAnimeEpisodesAsync(malId, page, token), token).ConfigureAwait(false);
 
-                    return result?.Data?.Data ?? new List<AnimeEpisode>();
+                    return result?.Data?.Data;
                 },
 
                 normalize: res =>
