@@ -1,39 +1,19 @@
-d6dd537 More bug fixes + Cleanup
+b8c8e80 Fix configuration page initialization and event handling
 
-- Get expiry's after querying to avoid  immediately use the fallback expiry
+- Fix a variety of bugs in the configPage that caused settings to not load properly and/or to have incorrect values
 
-- Handle more null cases
+- Add some error handling
 
-- Adjust config initialization to work properly with both testing and production
+- Add some minor safeguards for missing containers
 
-- Change NSFW checks from server side to client side. Prevents more false positive search results.
+- Correct some spacing
 
-- Refactor MangaFullCacheDto to have the same format as AnimeFullCacheDto
+- Prevent overlapping configuration load requests
 
-- Fix BookInfo type missing from NameBuilder
+- Prevent duplicate page and form event listeners
 
-e74d5f1 Fix some potential bugs
-
-- Expiration was likely falling back to the backup due to missing base address.
-
-- Fix some potential nulls
-
-- Add year to anime search key, prevents 2 anime with the same name but different years colliding
-
-- Some minor cleanup
+- Some cleanup
 
 - Version bump
 
-427d6dd Update TenraiAPI.cs
-
-- Prevent null from being converted to empty list to better differentiate Tenrai returning empty list and an actual null response
-
-ccf0c55 Fix Null Episode handling
-
-- Version bump
-
-- Cache version bump
-
-- Rework error handling for null episode data
-
-2bac5c5 Update manifest
+8f7c03e Update manifest
