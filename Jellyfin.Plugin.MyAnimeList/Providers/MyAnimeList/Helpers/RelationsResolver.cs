@@ -178,7 +178,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
             }
         }
 
-        public static async Task<AnimeFullCacheDto> GetCurrentAnimeSeasonAsync(ILogger _log, long malId, int similarityConfidence, int seasonNumber, CancellationToken cancellationToken)
+        public static async Task<AnimeFullCacheDto> GetCurrentAnimeSeasonAsync(long malId, int similarityConfidence, int seasonNumber, CancellationToken cancellationToken)
         {
             if (similarityConfidence < 90)
             {
@@ -225,7 +225,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
             return anime;
         }
 
-        public static async Task<(int episodeNumber, AnimeFullCacheDto anime)> GetSeasonEpisodeNumberAsync(ILogger _log, int episodeNumber, int seasonNumber, AnimeFullCacheDto anime, CancellationToken cancellationToken)
+        public static async Task<(int episodeNumber, AnimeFullCacheDto anime)> GetSeasonEpisodeNumberAsync(int episodeNumber, int seasonNumber, AnimeFullCacheDto anime, CancellationToken cancellationToken)
         {
             if (anime?.MalId is null)
                 return (episodeNumber, anime);

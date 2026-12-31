@@ -52,6 +52,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
                         : splitPath[index], false);
 
                 case SeriesInfo:
+                case BookInfo:
                     return (splitPath[index], false);
 
                 default:

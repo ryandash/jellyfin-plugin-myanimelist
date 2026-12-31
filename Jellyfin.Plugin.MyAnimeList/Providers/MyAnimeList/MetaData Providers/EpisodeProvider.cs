@@ -153,13 +153,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData
                     return result;
                 }
 
-                (var episodeNumber, anime.Anime) = await RelationsResolver.GetSeasonEpisodeNumberAsync(
-                    _log,
-                    info.IndexNumber.Value,
-                    seasonnumber,
-                    anime.Anime,
-                    cancellationToken
-                ).ConfigureAwait(false);
+                (var episodeNumber, anime.Anime) = await RelationsResolver.GetSeasonEpisodeNumberAsync(info.IndexNumber.Value, seasonnumber, anime.Anime, cancellationToken).ConfigureAwait(false);
 
                 if (anime.Anime is null)
                 {

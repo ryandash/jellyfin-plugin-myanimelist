@@ -18,40 +18,37 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.DTOs
         public string[] Serializations { get; set; }
         public string[] Genres { get; set; }
         public string[] Tags { get; set; }
+        public bool NSFW { get; set; }
 
         private static string Normalize(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+        private static readonly HashSet<string> NSFWGenres = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Erotica",
+            "Ecchi",
+            "Hentai"
+        };
 
         public static MangaFullCacheDto From(MangaFull source)
         {
             if (source is null || source.MalId <= 0)
                 return null;
 
-            var genreNames = source.Genres?
-                .Select(g => Normalize(g?.Name))
-                .Where(g => !string.IsNullOrWhiteSpace(g))
-                .ToArray() ?? Array.Empty<string>();
-
-            var themeNames = (source.Themes ?? Enumerable.Empty<MalUrl>())
-                .Concat(source.Demographics ?? Enumerable.Empty<MalUrl>())
-                .Concat(source.ExplicitGenres ?? Enumerable.Empty<MalUrl>())
-                .Select(g => Normalize(g?.Name))
-                .Where(g => !string.IsNullOrWhiteSpace(g))
-                .ToArray();
-
-            return new MangaFullCacheDto
-            {
-                MalId = source.MalId,
-                Images = ImagesSetDto.From(source.Images),
-                Titles = source.Titles?.Select(TitleEntryDto.From).ToList(),
-                Chapters = source.Chapters,
-                Volumes = source.Volumes,
-                Published = TimePeriodDto.Convert(source.Published),
-                Score = (float?)source.Score,
-                Synopsis = Normalize(source.Synopsis),
-                Serializations = source.Serializations?.Select(s => Normalize(s?.Name)).Where(s => !string.IsNullOrWhiteSpace(s)).ToArray() ?? Array.Empty<string>(),
-                Genres = genreNames,
-                Tags = themeNames
-            };
+            return MapBase(
+                source.MalId,
+                source.Images,
+                source.Titles,
+                source.Chapters,
+                source.Volumes,
+                source.Published,
+                source.Score,
+                source.Synopsis,
+                source.Serializations,
+                source.Genres,
+                source.Themes,
+                source.Demographics,
+                source.ExplicitGenres
+            );
         }
 
         public static MangaFullCacheDto From(Manga source)
@@ -59,31 +56,65 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.DTOs
             if (source is null || source.MalId <= 0)
                 return null;
 
-            var genreNames = source.Genres?
-                .Select(g => Normalize(g?.Name))
-                .Where(g => !string.IsNullOrWhiteSpace(g))
-                .ToArray() ?? Array.Empty<string>();
+            return MapBase(
+                source.MalId,
+                source.Images,
+                source.Titles,
+                source.Chapters,
+                source.Volumes,
+                source.Published,
+                source.Score,
+                source.Synopsis,
+                source.Serializations,
+                source.Genres,
+                source.Themes,
+                source.Demographics,
+                source.ExplicitGenres
+            );
+        }
 
-            var themeNames = (source.Themes ?? Enumerable.Empty<MalUrl>())
-                .Concat(source.Demographics ?? Enumerable.Empty<MalUrl>())
-                .Concat(source.ExplicitGenres ?? Enumerable.Empty<MalUrl>())
+        private static MangaFullCacheDto MapBase(
+            long? malId,
+            ImagesSet images,
+            ICollection<TitleEntry> titles,
+            int? chapters,
+            int? volumes,
+            TimePeriod published,
+            decimal? score,
+            string synopsis,
+            ICollection<MalUrl> serializations,
+            ICollection<MalUrl> genres,
+            ICollection<MalUrl> themes,
+            ICollection<MalUrl> demographics,
+            ICollection<MalUrl> explicitGenres)
+        {
+            var genreNames = genres?
                 .Select(g => Normalize(g?.Name))
-                .Where(g => !string.IsNullOrWhiteSpace(g))
-                .ToArray();
+                .Where(g => g != null)
+                .ToArray() ?? Array.Empty<string>();
 
             return new MangaFullCacheDto
             {
-                MalId = source.MalId,
-                Images = ImagesSetDto.From(source.Images),
-                Titles = source.Titles?.Select(TitleEntryDto.From).ToList(),
-                Chapters = source.Chapters,
-                Volumes = source.Volumes,
-                Published = TimePeriodDto.Convert(source.Published),
-                Score = (float?)source.Score,
-                Synopsis = Normalize(source.Synopsis),
-                Serializations = source.Serializations?.Select(s => Normalize(s?.Name)).Where(s => !string.IsNullOrWhiteSpace(s)).ToArray() ?? Array.Empty<string>(),
+                MalId = malId,
+                Images = ImagesSetDto.From(images),
+                Titles = titles?.Select(TitleEntryDto.From).ToList(),
+                Chapters = chapters,
+                Volumes = volumes,
+                Published = TimePeriodDto.Convert(published),
+                Score = (float?)score,
+                Synopsis = Normalize(synopsis),
+                Serializations = serializations?
+                    .Select(s => Normalize(s?.Name))
+                    .Where(s => s != null)
+                    .ToArray() ?? Array.Empty<string>(),
                 Genres = genreNames,
-                Tags = themeNames
+                Tags = (themes ?? Enumerable.Empty<MalUrl>())
+                    .Concat(demographics ?? Enumerable.Empty<MalUrl>())
+                    .Concat(explicitGenres ?? Enumerable.Empty<MalUrl>())
+                    .Select(t => Normalize(t?.Name))
+                    .Where(t => t != null)
+                    .ToArray(),
+                NSFW = genreNames.Any(n => NSFWGenres.Contains(n))
             };
         }
     }

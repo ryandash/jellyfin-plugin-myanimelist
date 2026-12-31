@@ -26,8 +26,8 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         //private static TenraiClient _backupClient;
         private static string _primaryUrl;
         //private static string _backupUrl;
-        private static readonly PluginConfiguration DefaultConfig = new();
-        private static PluginConfiguration _config => Plugin.Instance?.Configuration ?? DefaultConfig;
+        private static PluginConfiguration _config => _configOverride ?? Plugin.Instance?.Configuration ?? new PluginConfiguration();
+        private static PluginConfiguration _configOverride;
         private static readonly string defaultPrimaryBaseUrl = "api.tenrai.org";
         private static readonly string defaultPrimary = $"https://{defaultPrimaryBaseUrl}/v1/";
         //private static readonly string defaultBackup = "https://jikanapi.freemyip.com/v4/";
@@ -47,19 +47,22 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
             public bool IsTenrai { get; init; }
         }
 
-        public static void Initialize(IApplicationPaths paths)
+        public static void Initialize(IApplicationPaths paths, PluginConfiguration config = null)
         {
             if (_initialized) return;
 
             lock (InitLock)
             {
                 if (_initialized) return;
-                _initialized = true;
+
+                _configOverride = config;
 
                 var cachePath = Path.Combine(paths.CachePath, "myanimelist");
                 Directory.CreateDirectory(cachePath);
 
                 Cache = new LiteDbCacheStore(cachePath);
+
+                _initialized = true;
             }
         }
 
@@ -294,7 +297,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                 key,
                 URLs.AnimeFull(malId),
 
-                fetch: () => TryPrimaryThenBackup(j => j.GetAnimeFullDataAsync(malId, token), token),
+                fetch: () => TryPrimaryThenBackup(j => j.GetAnimeFullDataAsync(malId, new FullDataConfig{Sfw = false, SfwStrict = false}, token), token),
 
                 normalize: a => AnimeFullCacheDto.From(a.Data.Data),
 
@@ -399,9 +402,9 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         }
 
         // SEARCH METHODS
-        public static async Task<List<AnimeFullCacheDto>> SearchAnimeAsync(string query, bool nsfw, bool isMovie, int year, CancellationToken token)
+        public static async Task<List<AnimeFullCacheDto>> SearchAnimeAsync(string query, bool isMovie, int year, CancellationToken token)
         {
-            var key = Keys.SearchAnime(query, nsfw, isMovie, year);
+            var key = Keys.SearchAnime(query, isMovie, year);
 
             var cached = Cache.Get<List<long>>(key);
             if (cached is not null)
@@ -423,8 +426,10 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
             {
                 Query = query,
                 Page = 1,
-                Sfw = !nsfw
+                Sfw = false,
+                SfwStrict = false
             };
+
             if (isMovie)
                 searchConfig.Types.Add(AnimeType.Movie);
 
@@ -473,9 +478,9 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
             return anime.ToList();
         }
 
-        public static async Task<List<MangaFullCacheDto>> SearchMangaAsync(string query, bool nsfw, CancellationToken token)
+        public static async Task<List<MangaFullCacheDto>> SearchMangaAsync(string query, CancellationToken token)
         {
-            var key = Keys.SearchManga(query, nsfw);
+            var key = Keys.SearchManga(query);
 
             var cached = Cache.Get<List<long>>(key);
             if (cached is not null)
@@ -497,7 +502,8 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
             {
                 Query = query,
                 Page = 1,
-                Sfw = !nsfw
+                Sfw = false,
+                SfwStrict = false
             };
 
             var allResults = new List<Manga>();
@@ -654,9 +660,10 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         // MORE ADVANCED GET METHODS
         private static async Task<List<EpisodeCacheDto>> GetAnimeEpisodesAsync(long malId, int page, CancellationToken token)
         {
+            string url = URLs.AnimeEpisodes(malId, page);
             return await GetOrFetchAsync(
                 Keys.AnimeEpisodesPage(malId, page),
-                URLs.AnimeEpisodes(malId, page),
+                url,
 
                 fetch: async () =>
                 {
@@ -680,7 +687,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                         if (existing?.HasFullDetails == true)
                             continue;
 
-                        var expiry = GetExpiry(URLs.AnimeSpecificEpisodes(malId, ep.EpisodeNumber));
+                        var expiry = GetExpiry(url);
 
                         Cache.Put(key, ep, expiry);
                     }
@@ -694,8 +701,6 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
         public static Task<List<AnimeCharacterDto>> GetAnimeCharactersAsync(long malId, CancellationToken token)
         {
-            var expiry = GetExpiry(URLs.AnimeCharacters(malId));
-
             return GetCharactersFromIndexAsync(
                 () => GetCharacterIndexAsync(
                     Keys.AnimeCharacters(malId),
@@ -709,6 +714,8 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
                         if (indexEntry is null || indexEntry.CharacterId <= 0)
                             return null;
+
+                        var expiry = GetExpiry(URLs.AnimeCharacters(malId));
 
                         CacheCharacterSummary(entry.Character, expiry);
 
@@ -724,8 +731,6 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
         public static Task<List<AnimeCharacterDto>> GetMangaCharactersAsync(long malId, CancellationToken token)
         {
-            var expiry = GetExpiry(URLs.MangaCharacters(malId));
-
             return GetCharactersFromIndexAsync(
                 () => GetCharacterIndexAsync(
                     Keys.MangaCharacters(malId),
@@ -739,6 +744,8 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
                         if (indexEntry is null || indexEntry.CharacterId <= 0)
                             return null;
+
+                        var expiry = GetExpiry(URLs.MangaCharacters(malId));
 
                         CacheCharacterSummary(entry.Character, expiry);
 

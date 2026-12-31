@@ -13,7 +13,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
     {
         private static readonly Regex NormalizeRegex = new Regex("[:.!]", RegexOptions.Compiled);
 
-        public static async Task<(long?, int)> SearchForBestAnimeID(ILogger _log, string searchTerm, bool isMovie, bool specialEpisode, PluginConfiguration config, CancellationToken cancellationToken)
+        public static async Task<(long?, int, bool)> SearchForBestAnimeID(ILogger _log, string searchTerm, bool isMovie, bool specialEpisode, PluginConfiguration config, CancellationToken cancellationToken)
         {
             bool enableDebug = config.EnableDebug;
 
@@ -33,12 +33,13 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
 
             int.TryParse(year, out int parsedYear);
 
-            var searchResults = await TenraiAPI.SearchAnimeAsync(searchTitle, config.EnableNSFW, isMovie, parsedYear, cancellationToken).ConfigureAwait(false);
+            var searchResults = await TenraiAPI.SearchAnimeAsync(searchTitle, isMovie, parsedYear, cancellationToken).ConfigureAwait(false);
 
             if (enableDebug) _log.LogInformation("Found {Count} search results", searchResults.Count);
 
             long? bestMalId = null;
             int bestSimilarity = -1;
+            bool isNSFW = false;
 
             foreach (var anime in searchResults.OrderBy(m => m.MalId))
             {
@@ -64,37 +65,37 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
                     if (enableDebug && similarity > 50) _log.LogInformation("{Title} has similarity {Similarity}", cleanTitle, similarity);
 
                     if (similarity == 100)
-                        return (anime.MalId, similarity);
+                        return (anime.MalId, similarity, anime.NSFW);
 
                     if (similarity >= 88 && similarity > bestSimilarity)
                     {
                         bestSimilarity = similarity;
                         bestMalId = anime.MalId;
+                        isNSFW = anime.NSFW;
                     }
                 }
             }
 
             if (bestMalId.HasValue)
-                return (bestMalId, bestSimilarity);
+                return (bestMalId, bestSimilarity, isNSFW);
 
             if (!config.EnableBestAttempt)
-                return (null, 0);
+                return (null, 0, false);
 
             if (!isMovie)
             {
                 var firstFallback = searchResults.OrderBy(m => m.MalId).FirstOrDefault(a => a.Titles.Any(t => t.Title.Contains(normalizedSearch, StringComparison.OrdinalIgnoreCase)));
 
                 if (firstFallback != null)
-                    return (firstFallback.MalId, 50);
+                    return (firstFallback.MalId, 50, firstFallback.NSFW);
             }
 
-            return searchResults.Count > 0 ? (searchResults[0].MalId, 50) : (null, 0);
+            return searchResults.Count > 0 ? (searchResults[0].MalId, 50, searchResults[0].NSFW) : (null, 0, false);
         }
 
-        public static async Task<(long?, int)> SearchForBestMangaID(ILogger _log, string searchTerm, bool specialEpisode, PluginConfiguration config, CancellationToken cancellationToken)
+        public static async Task<(long?, int, bool)> SearchForBestMangaID(ILogger _log, string searchTerm, bool specialEpisode, PluginConfiguration config, CancellationToken cancellationToken)
         {
             bool enableDebug = config.EnableDebug;
-            bool enableNSFW = config.EnableNSFW;
 
             NameBuilder.ExtractTitleAndYear(searchTerm, out string searchTitle, out string year, specialEpisode);
 
@@ -121,12 +122,13 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
             if (enableDebug) _log.LogInformation("Normalized manga search using name: {name}", normalizedSearch);
 
             bool hasParsedYear = int.TryParse(year, out int parsedYear);
-            var searchResults = (await TenraiAPI.SearchMangaAsync(searchTitle, enableNSFW, cancellationToken).ConfigureAwait(false)).ToList();
+            var searchResults = (await TenraiAPI.SearchMangaAsync(searchTitle, cancellationToken).ConfigureAwait(false)).ToList();
 
             if (enableDebug) _log.LogInformation($"Found {searchResults.Count} manga search results");
 
             long? bestMalId = null;
             int bestSimilarity = -1;
+            bool isNSFW = false;
 
             var orderedSearchResults = searchResults.OrderBy(m => m.MalId).ToList();
 
@@ -162,26 +164,27 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
                     if (enableDebug && similarity > 50) _log.LogInformation($"{cleanTitle} has similarity {similarity}");
 
                     if (similarity == 100)
-                        return (malId, similarity);
+                        return (malId, similarity, manga.NSFW);
 
                     if (similarity >= 90 && similarity > bestSimilarity)
                     {
                         bestSimilarity = similarity;
                         bestMalId = malId;
+                        isNSFW = manga.NSFW;
                     }
                 }
             }
 
             if (bestMalId.HasValue)
-                return (bestMalId, bestSimilarity);
+                return (bestMalId, bestSimilarity, isNSFW);
 
-            if (!config.EnableBestAttempt) return (null, 0);
+            if (!config.EnableBestAttempt) return (null, 0, false);
 
             var firstFallback = orderedSearchResults.FirstOrDefault(m => m.Titles.Any(t => t.Title.Contains(normalizedSearch, StringComparison.OrdinalIgnoreCase)));
 
-            if (firstFallback != null) return (firstFallback.MalId, 50);
+            if (firstFallback != null) return (firstFallback.MalId, 50, firstFallback.NSFW);
 
-            return searchResults.Count > 0 ? (searchResults[0].MalId, 50) : (null, 0);
+            return searchResults.Count > 0 ? (searchResults[0].MalId, 50, searchResults[0].NSFW) : (null, 0, false);
         }
     }
 }

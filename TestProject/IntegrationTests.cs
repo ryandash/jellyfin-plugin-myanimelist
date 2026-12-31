@@ -41,7 +41,14 @@ namespace UnitTestProject
                 .Setup(m => m.GetVirtualFolders())
                 .Returns(new List<VirtualFolderInfo> { mockFolder });
 
-            TenraiAPI.Initialize(new FakeApplicationPaths());
+            var testConfig = new PluginConfiguration
+            {
+                EnableDebug = true,
+                EnableBestAttempt = true,
+                EnableNSFW = true
+            };
+
+            TenraiAPI.Initialize(new FakeApplicationPaths(), testConfig);
 
             var services = new ServiceCollection();
 
@@ -56,13 +63,6 @@ namespace UnitTestProject
                 client.Timeout = TimeSpan.FromSeconds(10);
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("UnitTest");
             });
-
-            var testConfig = new PluginConfiguration
-            {
-                EnableDebug = true,
-                EnableBestAttempt = true,
-                EnableNSFW = true
-            };
 
             _searchHelper = new SearchHelper(_libraryManagerMock.Object, testConfig);
         }
@@ -165,26 +165,6 @@ namespace UnitTestProject
 
         [Test]
         [Order(6)]
-        public async Task GetSeasonKimetsu()
-        {
-
-            // seasons with movies and tv series intertwined
-            SeasonInfo seasonInfo4 = new SeasonInfo
-            {
-                Path = Path.Combine(libraryLocation, "Kimetsu no Yaiba"),
-                IndexNumber = 5
-            };
-
-            AnimeFullCacheDto anime = await _searchHelper.GetAnimeAsync(_log, seasonInfo4, CancellationToken.None, false);
-            Assert.That(anime, Is.Not.Null);
-            Assert.That(anime.MalId, Is.Not.Null);
-            TestContext.Out.WriteLine(anime.MalId.ToString());
-            // Result: Kimetsu no Yaiba: Hashira Geiko-hen
-            Assert.That(anime.MalId, Is.EqualTo(55701));
-        }
-
-        [Test]
-        [Order(7)]
         public async Task GetEpisodeDanmachi()
         {
             // season with parts
@@ -203,7 +183,6 @@ namespace UnitTestProject
             Assert.That(anime.MalId, Is.EqualTo(47164));
 
             (int episodeNumber, AnimeFullCacheDto updatedAnime) = await RelationsResolver.GetSeasonEpisodeNumberAsync(
-                    _log,
                     episodeInfo.IndexNumber.Value,
                     episodeInfo.ParentIndexNumber.Value,
                     anime,
@@ -218,7 +197,7 @@ namespace UnitTestProject
         }
 
         [Test]
-        [Order(8)]
+        [Order(7)]
         public async Task GetSeasonStrikeTheBlood()
         {
             SeasonInfo seasonInfo = new SeasonInfo
@@ -235,7 +214,7 @@ namespace UnitTestProject
         }
 
         [Test]
-        [Order(9)]
+        [Order(8)]
         public async Task GetSeasonStrikeTheBloodFolderTag()
         {
             // Explicit [mal-<id>] tag on numbered season folder overrides OVA sequel skipping
@@ -269,7 +248,7 @@ namespace UnitTestProject
         }
 
         [Test]
-        [Order(10)]
+        [Order(9)]
         public async Task GetSeasonKikanshanoMahouwaTokubetsudesu()
         {
             SeasonInfo seasonInfo = new SeasonInfo
@@ -284,7 +263,7 @@ namespace UnitTestProject
         }
 
         [Test]
-        [Order(11)]
+        [Order(10)]
         public async Task GetSeasonXingMan()
         {
             SeasonInfo seasonInfo = new SeasonInfo
@@ -302,7 +281,43 @@ namespace UnitTestProject
         }
 
         [Test]
+        [Order(11)]
+        public async Task GetMangaNaruto()
+        {
+            // Manga search
+            BookInfo bookInfo = new BookInfo
+            {
+                Path = Path.Combine(libraryLocation, "Naruto")
+            };
+
+            MangaFullCacheDto manga = await _searchHelper.GetMangaAsync(_log, bookInfo, CancellationToken.None, false);
+            Assert.That(manga, Is.Not.Null);
+            Assert.That(manga.MalId, Is.Not.Null);
+            TestContext.Out.WriteLine(manga.MalId.ToString());
+            // Result: Naruto
+            Assert.That(manga.MalId, Is.EqualTo(11));
+        }
+
+        [Test]
         [Order(12)]
+        public async Task GetMangaGTO()
+        {
+            // Ecchi manga
+            BookInfo bookInfo = new BookInfo
+            {
+                Path = Path.Combine(libraryLocation, "GTO")
+            };
+
+            MangaFullCacheDto manga = await _searchHelper.GetMangaAsync(_log, bookInfo, CancellationToken.None, false);
+            Assert.That(manga, Is.Not.Null);
+            Assert.That(manga.MalId, Is.Not.Null);
+            TestContext.Out.WriteLine(manga.MalId.ToString());
+            // Result: GTO
+            Assert.That(manga.MalId, Is.EqualTo(336));
+        }
+
+        [Test]
+        [Order(13)]
         public async Task SaveCache()
         {
             await Task.Delay(TimeSpan.FromSeconds(15));

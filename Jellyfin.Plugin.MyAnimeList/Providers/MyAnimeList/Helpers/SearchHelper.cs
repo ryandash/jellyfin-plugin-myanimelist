@@ -13,13 +13,14 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList
     public class SearchHelper
     {
         private readonly NameBuilder nameBuilder;
-        private readonly PluginConfiguration _config;
+        private PluginConfiguration _config => _configOverride ?? Plugin.Instance?.Configuration ?? new PluginConfiguration();
+        private readonly PluginConfiguration _configOverride;
 
         public SearchHelper(ILibraryManager libraryManager, PluginConfiguration config = null)
         {
             nameBuilder = new NameBuilder(libraryManager);
 
-            _config = config ?? Plugin.Instance?.Configuration ?? new PluginConfiguration();
+            _configOverride = config;
         }
 
         public async Task<AnimeFullCacheDto> GetAnimeAsync(ILogger _log, ItemLookupInfo info, CancellationToken cancellationToken, bool SearchResult)
@@ -72,11 +73,12 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList
             }
 
             string searchName = (!string.IsNullOrWhiteSpace(info.Name) && !forceNew) ? info.Name : searchTerm;
+            bool NSFW = false;
 
             if (!malId.HasValue && !string.IsNullOrWhiteSpace(searchName))
             {
                 if (debug) _log.LogInformation("Search using name: {name}", searchName);
-                (malId, int similarity) = await SearchService.SearchForBestAnimeID(_log, searchName, info is MovieInfo, specialEpisode, _config, cancellationToken).ConfigureAwait(false);
+                (malId, int similarity, NSFW) = await SearchService.SearchForBestAnimeID(_log, searchName, info is MovieInfo, specialEpisode, _config, cancellationToken).ConfigureAwait(false);
                 if (malId.HasValue)
                 {
                     confidence = similarity;
@@ -92,6 +94,12 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList
 
             if (debug) _log.LogInformation("Found MalID: {MalId}", malId);
 
+            if (!_config.EnableNSFW && NSFW)
+            {
+                if (debug) _log.LogWarning("Found NSFW anime for {Name}, NSFW is not enabled", searchName);
+                return null;
+            }
+
             int seasonNumber = info switch
             {
                 EpisodeInfo e => e.ParentIndexNumber ?? 1,
@@ -103,9 +111,9 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList
                 return await TenraiAPI.GetAnimeFullAsync(malId.Value, cancellationToken).ConfigureAwait(false);
             }
 
-            int conf = confidence ?? 100;
+            int conf = confidence ?? 0;
 
-            return await RelationsResolver.GetCurrentAnimeSeasonAsync(_log, malId.Value, conf, seasonNumber, cancellationToken).ConfigureAwait(false);
+            return await RelationsResolver.GetCurrentAnimeSeasonAsync(malId.Value, conf, seasonNumber, cancellationToken).ConfigureAwait(false);
         }
 
         public async Task<MangaFullCacheDto> GetMangaAsync(ILogger _log, BookInfo info, CancellationToken cancellationToken, bool SearchResult)
@@ -148,10 +156,11 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList
                 ? info.SeriesName
                 : (!string.IsNullOrWhiteSpace(info.Name) && !forceNew ? info.Name : searchTerm);
 
+            bool NSFW = false;
             if (!malId.HasValue && !string.IsNullOrWhiteSpace(searchName))
             {
                 if (debug) _log.LogInformation("Manga search using name: {name}", searchName);
-                (malId, int similarity) = await SearchService.SearchForBestMangaID(_log, searchName, specialEpisode, _config, cancellationToken).ConfigureAwait(false);
+                (malId, int similarity, NSFW) = await SearchService.SearchForBestMangaID(_log, searchName, specialEpisode, _config, cancellationToken).ConfigureAwait(false);
                 if (malId.HasValue)
                 {
                     confidence = similarity;
@@ -162,6 +171,12 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList
             if (!malId.HasValue)
             {
                 if (debug) _log.LogError("Failed to find MAL ID for manga");
+                return null;
+            }
+
+            if (!_config.EnableNSFW && NSFW)
+            {
+                if (debug) _log.LogWarning("Found NSFW manga for {Name}, NSFW is not enabled", searchName);
                 return null;
             }
 
