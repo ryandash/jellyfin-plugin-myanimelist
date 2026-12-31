@@ -185,12 +185,13 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData
                 {
                 }
 
-                if (string.IsNullOrWhiteSpace(episodeData?.Url))
+                if (episodeData == null)
                 {
-                    _log.LogError("Episode data null for MAL ID {MalId}, episode {EpisodeNumber}. Episode data: {EpisodeData}",
-                        malId,
-                        episodeNumber,
-                        episodeData == null ? "null" : $"Episode={episodeData.EpisodeNumber}, Title={episodeData.Title}, Url={episodeData.Url}, HasFullDetails={episodeData.HasFullDetails}");
+                    _log.LogInformation("No episode metadata available for MAL ID {MalId}, episode {EpisodeNumber}", malId, episodeNumber);
+                }
+                else if (string.IsNullOrWhiteSpace(episodeData.Url))
+                {
+                    _log.LogWarning("Episode metadata is incomplete for MAL ID {MalId}, episode {EpisodeNumber}", malId, episodeNumber);
                 }
             }
 

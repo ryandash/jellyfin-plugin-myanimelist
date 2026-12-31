@@ -331,27 +331,37 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
             var page = ((episodeNumber - 1) / 100) + 1;
 
-            await GetAnimeEpisodesAsync(malId, page, token).ConfigureAwait(false);
+            var episodes = await GetAnimeEpisodesAsync(malId, page, token).ConfigureAwait(false);
+
+            if (episodes is { Count: 0 })
+                return null;
 
             cached = Cache.Get<EpisodeCacheDto>(key);
 
             if (cached?.HasFullDetails == true)
                 return cached;
 
-            return await GetMergedAsync(
-                key,
-                URLs.AnimeSpecificEpisodes(malId, episodeNumber),
+            try
+            {
+                return await GetMergedAsync(
+                    key,
+                    URLs.AnimeSpecificEpisodes(malId, episodeNumber),
 
-                fetch: () => TryPrimaryThenBackup(j => j.GetAnimeEpisodeAsync(malId, episodeNumber, token), token),
+                    fetch: () => TryPrimaryThenBackup(j => j.GetAnimeEpisodeAsync(malId, episodeNumber, token), token),
 
-                normalize: e => EpisodeCacheDto.From(e.Data.Data),
+                    normalize: e => EpisodeCacheDto.From(e.Data.Data),
 
-                merge: EpisodeCacheDto.MergeEpisodeDetails,
+                    merge: EpisodeCacheDto.MergeEpisodeDetails,
 
-                isComplete: e => e.HasFullDetails,
+                    isComplete: e => e.HasFullDetails,
 
-                token: token
-            ).ConfigureAwait(false);
+                    token: token
+                ).ConfigureAwait(false);
+            }
+            catch (TenraiRequestException ex) when (ex.ApiError?.Status == HttpStatusCode.NotFound)
+            {
+                return cached;
+            }
         }
 
         public static async Task<PersonDto> GetPersonAsync(long malId, CancellationToken token)
@@ -659,7 +669,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
                 normalize: res =>
                 {
-                    if (res == null || res.Count == 0)
+                    if (res is null)
                         return null;
 
                     var episodes = res.Select(EpisodeCacheDto.From).Where(x => x is not null).ToList();
