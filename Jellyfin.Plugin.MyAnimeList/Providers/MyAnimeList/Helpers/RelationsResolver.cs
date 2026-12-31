@@ -76,7 +76,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
 
         private static async Task<List<long>> GetRelatedAnimeIdsAsync(long id, string relationType, CancellationToken cancellationToken)
         {
-            var animeWithRelations = await JikanAPI.GetAnimeFullAsync(id, cancellationToken, true).ConfigureAwait(false);
+            var animeWithRelations = await TenraiAPI.GetAnimeFullAsync(id, cancellationToken, true).ConfigureAwait(false);
 
             var relations = animeWithRelations?.Relations;
             if (relations is null || relations.Count == 0)
@@ -127,7 +127,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
                     if (visited.Contains(sequelId))
                         continue;
 
-                    var sequel = await JikanAPI.GetAnimeFullAsync(sequelId, cancellationToken).ConfigureAwait(false);
+                    var sequel = await TenraiAPI.GetAnimeFullAsync(sequelId, cancellationToken).ConfigureAwait(false);
                     if (sequel?.MalId is null || sequel.Type is null)
                         continue;
 
@@ -196,7 +196,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
                 }
             }
 
-            var anime = await JikanAPI.GetAnimeFullAsync(malId, cancellationToken).ConfigureAwait(false);
+            var anime = await TenraiAPI.GetAnimeFullAsync(malId, cancellationToken).ConfigureAwait(false);
 
             if (anime?.MalId is null)
                 return null;
@@ -240,14 +240,14 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
                 return (episodeNumber, anime);
             }
 
-            var relations = anime.Relations ?? (await JikanAPI.GetAnimeFullAsync(anime.MalId.Value, cancellationToken, true).ConfigureAwait(false))?.Relations ?? new List<RelatedEntryDto>();
+            var relations = anime.Relations ?? (await TenraiAPI.GetAnimeFullAsync(anime.MalId.Value, cancellationToken, true).ConfigureAwait(false))?.Relations ?? new List<RelatedEntryDto>();
 
             async Task<AnimeFullCacheDto> GetRelatedAnimeAsync(string relationType)
             {
                 var relation = relations.FirstOrDefault(r => string.Equals(r?.Relation, relationType, StringComparison.OrdinalIgnoreCase));
                 var relatedId = relation?.Entry?.FirstOrDefault();
 
-                return relatedId.HasValue ? await JikanAPI.GetAnimeFullAsync(relatedId.Value, cancellationToken, true).ConfigureAwait(false) : null;
+                return relatedId.HasValue ? await TenraiAPI.GetAnimeFullAsync(relatedId.Value, cancellationToken, true).ConfigureAwait(false) : null;
             }
 
             var visited = new HashSet<long>();
@@ -267,7 +267,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
                     if (visited.Contains(sequelId))
                         continue;
 
-                    sequelAnime = await JikanAPI.GetAnimeFullAsync(sequelId, cancellationToken).ConfigureAwait(false);
+                    sequelAnime = await TenraiAPI.GetAnimeFullAsync(sequelId, cancellationToken).ConfigureAwait(false);
                     if (sequelAnime?.MalId is not null)
                         break;
 
@@ -285,7 +285,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
 
                 anime = sequelAnime;
 
-                relations = anime.Relations ?? (await JikanAPI.GetAnimeFullAsync(anime.MalId.Value, cancellationToken, true).ConfigureAwait(false))?.Relations ?? new List<RelatedEntryDto>();
+                relations = anime.Relations ?? (await TenraiAPI.GetAnimeFullAsync(anime.MalId.Value, cancellationToken, true).ConfigureAwait(false))?.Relations ?? new List<RelatedEntryDto>();
             }
 
             if (episodeNumber == 0)
@@ -312,7 +312,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
                     var tempEpisodeNumber = episodeNumber;
                     foreach (var sideStory in sideStories)
                     {
-                        var sideStoryAnime = await JikanAPI.GetAnimeFullAsync(sideStory, cancellationToken).ConfigureAwait(false);
+                        var sideStoryAnime = await TenraiAPI.GetAnimeFullAsync(sideStory, cancellationToken).ConfigureAwait(false);
 
                         var numEpisodes = sideStoryAnime?.Episodes;
                         if (!numEpisodes.HasValue || numEpisodes.Value <= 0)

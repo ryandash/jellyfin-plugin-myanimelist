@@ -66,7 +66,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData
                         specialFolderMalId.Value,
                         info.Path);
 
-                var specialAnime = await JikanAPI
+                var specialAnime = await TenraiAPI
                     .GetAnimeFullAsync(specialFolderMalId.Value, cancellationToken)
                     .ConfigureAwait(false);
 
@@ -86,7 +86,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData
                     }
                     else
                     {
-                        episodeData = await JikanAPI
+                        episodeData = await TenraiAPI
                             .GetAnimeEpisodeAsync(
                                 specialAnime.MalId.Value,
                                 info.IndexNumber.Value,
@@ -119,7 +119,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData
 
                     if (epResult.Episode.HasValue)
                     {
-                        episodeData = await JikanAPI.GetAnimeEpisodeAsync(malId, epResult.Episode.Value, cancellationToken).ConfigureAwait(false);
+                        episodeData = await TenraiAPI.GetAnimeEpisodeAsync(malId, epResult.Episode.Value, cancellationToken).ConfigureAwait(false);
                         if (episodeData?.Url is null)
                         {
                             _log.LogInformation("Episode data null for MAL ID {MalId}, episode {EpisodeNumber}", malId, epResult.Episode.Value);
@@ -129,7 +129,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData
                     {
                         anime = new AnimeObject
                         {
-                            Anime = await JikanAPI.GetAnimeFullAsync(malId, cancellationToken).ConfigureAwait(false)
+                            Anime = await TenraiAPI.GetAnimeFullAsync(malId, cancellationToken).ConfigureAwait(false)
                         };
                         episodeData = anime.toEpisodeData();
                     }
@@ -172,7 +172,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData
                 {
                     episodeData = (anime.Anime.Episodes == 1)
                         ? anime.toEpisodeData()
-                        : await JikanAPI.GetAnimeEpisodeAsync(malId, episodeNumber, cancellationToken).ConfigureAwait(false);
+                        : await TenraiAPI.GetAnimeEpisodeAsync(malId, episodeNumber, cancellationToken).ConfigureAwait(false);
                 }
                 catch (TenraiRequestException ex) when (ex.ApiError?.Status is not (HttpStatusCode.InternalServerError or HttpStatusCode.ServiceUnavailable))
                 {

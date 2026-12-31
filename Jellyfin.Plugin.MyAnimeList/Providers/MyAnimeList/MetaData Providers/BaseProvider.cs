@@ -49,7 +49,7 @@ public abstract class BaseProvider<TItem, TInfo> : IRemoteMetadataProvider<TItem
         var media = new AnimeObject
         {
             Anime = anime,
-            Characters = ShouldLoadPeople(info) ? await JikanAPI.GetAnimeCharactersAsync(anime.MalId!.Value, cancellationToken).ConfigureAwait(false) : []
+            Characters = ShouldLoadPeople(info) ? await TenraiAPI.GetAnimeCharactersAsync(anime.MalId!.Value, cancellationToken).ConfigureAwait(false) : []
         };
 
         var result = new MetadataResult<TItem>

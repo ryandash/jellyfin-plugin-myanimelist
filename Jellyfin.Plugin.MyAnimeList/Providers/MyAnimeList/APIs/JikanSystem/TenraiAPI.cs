@@ -17,7 +17,7 @@ using Tenrai.Exceptions;
 
 namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 {
-    public static class JikanAPI
+    public static class TenraiAPI
     {
         private static bool _initialized;
         private static readonly object InitLock = new();
@@ -38,7 +38,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
         private static DateTime GetExpiry(string url)
         {
-            return JikanHttpMetadataStore.TryGetExpiry(url, out var exp)
+            return TenraiHttpMetadataStore.TryGetExpiry(url, out var exp)
                 ? exp
                 : DateTime.UtcNow.Add(BackupExpiry);
         }
@@ -78,7 +78,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
         private static TenraiClient CreateClient(string baseUrl)
         {
-            var http = new HttpClient(new JikanHeaderHandler(new HttpClientHandler()))
+            var http = new HttpClient(new TenraiHeaderHandler(new HttpClientHandler()))
             {
                 BaseAddress = new Uri(baseUrl),
                 Timeout = TimeSpan.FromMinutes(5)
@@ -146,8 +146,6 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
             try
             {
-                Console.WriteLine($"Trying primary API: {_primaryUrl}");
-
                 return new JikanResult<T>
                 {
                     Data = await action(_primaryClient).ConfigureAwait(false),
@@ -158,12 +156,8 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
             {
                 throw;
             }
-            catch (Exception ex)
+            catch
             {
-                Console.WriteLine($"Primary API failed ({_primaryUrl}): {ex.Message}");
-
-                Console.WriteLine($"Trying backup API: {_backupUrl}");
-
                 try
                 {
                     return new JikanResult<T>
@@ -424,8 +418,29 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
             if (year > 0)
                 searchConfig.Years = [year];
 
-            var search = await TryPrimaryThenBackup(j => j.SearchAnimeAsync(searchConfig, token), token);
-            var ids = search.Data.Data.Where(a => a.MalId.HasValue).Select(a => (anime: a, id: a.MalId.Value)).ToList();
+            var allResults = new List<Anime>();
+            var page = 1;
+
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+
+                searchConfig.Page = page;
+
+                var search = await TryPrimaryThenBackup(j => j.SearchAnimeAsync(searchConfig, token), token).ConfigureAwait(false);
+
+                if (search?.Data?.Data == null || search.Data.Data.Count == 0)
+                    break;
+
+                allResults.AddRange(search.Data.Data);
+
+                if (search.Data.Pagination?.HasNextPage != true)
+                    break;
+
+                page++;
+            }
+
+            var ids = allResults.Where(a => a.MalId.HasValue).Select(a => (anime: a, id: a.MalId.Value)).ToList();
             var anime = new List<AnimeFullCacheDto>();
 
             foreach (var a in ids)
@@ -472,8 +487,29 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                 Sfw = !nsfw
             };
 
-            var search = await TryPrimaryThenBackup(j => j.SearchMangaAsync(searchConfig, token), token);
-            var ids = search.Data.Data.Where(m => m.MalId > 0).Select(m => (manga: m, id: m.MalId)).ToList();
+            var allResults = new List<Manga>();
+            var page = 1;
+
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+
+                searchConfig.Page = page;
+
+                var search = await TryPrimaryThenBackup(j => j.SearchMangaAsync(searchConfig, token), token);
+
+                if (search?.Data?.Data == null || search.Data.Data.Count == 0)
+                    break;
+
+                allResults.AddRange(search.Data.Data);
+
+                if (search.Data.Pagination?.HasNextPage != true)
+                    break;
+
+                page++;
+            }
+
+            var ids = allResults.Where(m => m.MalId > 0).Select(m => (manga: m, id: m.MalId)).ToList();
             var manga = new List<MangaFullCacheDto>();
 
             foreach (var m in ids)
@@ -517,8 +553,30 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                 Query = term,
                 Page = 1
             };
-            var search = await TryPrimaryThenBackup(j => j.SearchCharacterAsync(searchConfig, token), token);
-            var ids = search.Data.Data.Select(a => (character: a, id: a.MalId)).ToList();
+
+            var allResults = new List<Character>();
+            var page = 1;
+
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+
+                searchConfig.Page = page;
+
+                var search = await TryPrimaryThenBackup(j => j.SearchCharacterAsync(searchConfig, token), token);
+
+                if (search?.Data?.Data == null || search.Data.Data.Count == 0)
+                    break;
+
+                allResults.AddRange(search.Data.Data);
+
+                if (search.Data.Pagination?.HasNextPage != true)
+                    break;
+
+                page++;
+            }
+
+            var ids = allResults.Select(a => (character: a, id: a.MalId)).ToList();
             var characters = new List<CharacterCacheDto>();
             foreach (var a in ids)
             {

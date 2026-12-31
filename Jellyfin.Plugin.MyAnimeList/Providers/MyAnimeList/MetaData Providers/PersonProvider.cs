@@ -53,7 +53,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData_Providers
 
             if (personType == PersonCreditType.Characters)
             {
-                var character = await JikanAPI.GetCharacterAsync(malId, cancellationToken).ConfigureAwait(false);
+                var character = await TenraiAPI.GetCharacterAsync(malId, cancellationToken).ConfigureAwait(false);
 
                 if (character is null)
                     return result;
@@ -65,7 +65,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData_Providers
             }
             else
             {
-                var person = await JikanAPI.GetPersonAsync(malId, cancellationToken).ConfigureAwait(false);
+                var person = await TenraiAPI.GetPersonAsync(malId, cancellationToken).ConfigureAwait(false);
 
                 if (person is null)
                     return result;
@@ -125,12 +125,12 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData_Providers
         {
             if (personType == PersonCreditType.Characters)
             {
-                var character = await JikanAPI.GetCharacterAsync(malId, cancellationToken).ConfigureAwait(false);
+                var character = await TenraiAPI.GetCharacterAsync(malId, cancellationToken).ConfigureAwait(false);
 
                 return character is null ? null : CreateResult(character.Name, character.Images?.Image, character.Url);
             }
 
-            var person = await JikanAPI.GetPersonAsync(malId, cancellationToken).ConfigureAwait(false);
+            var person = await TenraiAPI.GetPersonAsync(malId, cancellationToken).ConfigureAwait(false);
 
             return person is null ? null : CreateResult(person.Name, person.Images?.Image, person.Url);
         }
@@ -139,7 +139,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData_Providers
         {
             var results = new List<RemoteSearchResult>();
 
-            var characters = await JikanAPI.SearchCharacterAsync(name, cancellationToken).ConfigureAwait(false);
+            var characters = await TenraiAPI.SearchCharacterAsync(name, cancellationToken).ConfigureAwait(false);
 
             if (characters is null)
                 return results;
@@ -159,7 +159,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData_Providers
         {
             var results = new List<RemoteSearchResult>();
 
-            var people = await JikanAPI.SearchPersonAsync(name, cancellationToken).ConfigureAwait(false);
+            var people = await TenraiAPI.SearchPersonAsync(name, cancellationToken).ConfigureAwait(false);
 
             if (people is null)
                 return results;

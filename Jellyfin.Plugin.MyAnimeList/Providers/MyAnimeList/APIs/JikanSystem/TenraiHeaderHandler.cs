@@ -5,9 +5,9 @@ using System.Threading.Tasks;
 
 namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 {
-    public class JikanHeaderHandler : DelegatingHandler
+    public class TenraiHeaderHandler : DelegatingHandler
     {
-        public JikanHeaderHandler(HttpMessageHandler inner)
+        public TenraiHeaderHandler(HttpMessageHandler inner)
             : base(inner)
         {
         }
@@ -33,7 +33,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
                 if (expiry.HasValue)
                 {
-                    JikanHttpMetadataStore.SetExpiry(fullUrl, expiry.Value);
+                    TenraiHttpMetadataStore.SetExpiry(fullUrl, expiry.Value);
                 }
             }
 

@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 
 namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 {
-    public static class JikanHttpMetadataStore
+    public static class TenraiHttpMetadataStore
     {
         private static readonly ConcurrentDictionary<string, DateTime> _expiry = new();
 

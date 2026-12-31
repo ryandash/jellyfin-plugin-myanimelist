@@ -15,7 +15,7 @@ namespace Jellyfin.Plugin.MyAnimeList
         public Plugin(IApplicationPaths applicationPaths, IXmlSerializer xmlSerializer) : base(applicationPaths, xmlSerializer)
         {
             Instance = this;
-            JikanAPI.Initialize(applicationPaths);
+            TenraiAPI.Initialize(applicationPaths);
         }
 
         /// <inheritdoc />

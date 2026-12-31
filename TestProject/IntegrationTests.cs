@@ -41,7 +41,7 @@ namespace UnitTestProject
                 .Setup(m => m.GetVirtualFolders())
                 .Returns(new List<VirtualFolderInfo> { mockFolder });
 
-            JikanAPI.Initialize(new FakeApplicationPaths());
+            TenraiAPI.Initialize(new FakeApplicationPaths());
 
             var services = new ServiceCollection();
 
@@ -289,7 +289,7 @@ namespace UnitTestProject
         {
             SeasonInfo seasonInfo = new SeasonInfo
             {
-                Path = Path.Combine(libraryLocation, "Xing Man (2026)"),
+                Path = Path.Combine(libraryLocation, "Xing Men"),
                 IndexNumber = 1
             };
 

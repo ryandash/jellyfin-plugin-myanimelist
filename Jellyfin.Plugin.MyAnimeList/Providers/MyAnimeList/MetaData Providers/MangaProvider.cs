@@ -45,7 +45,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData
             var media = new MangaObject
             {
                 Manga = manga,
-                Characters = await JikanAPI.GetMangaCharactersAsync(manga.MalId!.Value, cancellationToken).ConfigureAwait(false)
+                Characters = await TenraiAPI.GetMangaCharactersAsync(manga.MalId!.Value, cancellationToken).ConfigureAwait(false)
             };
 
             var result = new MetadataResult<Book>

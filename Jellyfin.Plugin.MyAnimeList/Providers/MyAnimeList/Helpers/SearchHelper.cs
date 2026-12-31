@@ -5,6 +5,7 @@ using Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
 using Microsoft.Extensions.Logging;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -33,20 +34,20 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList
             if (SearchResult && malId.HasValue)
             {
                 if (debug) _log.LogInformation("Returned malID: {malID} for type {type}", malId, info.GetType().ToString());
-                return await JikanAPI.GetAnimeFullAsync(malId.Value, cancellationToken).ConfigureAwait(false);
+                return await TenraiAPI.GetAnimeFullAsync(malId.Value, cancellationToken).ConfigureAwait(false);
             }
 
             long? seasonFolderMalId = MalIdResolver.TryGetSeasonFolderMalId(info);
             if (seasonFolderMalId.HasValue)
             {
                 if (debug) _log.LogInformation("Found MAL ID {MalId} in season folder for {Path}", seasonFolderMalId.Value, info.Path);
-                return await JikanAPI.GetAnimeFullAsync(seasonFolderMalId.Value, cancellationToken).ConfigureAwait(false);
+                return await TenraiAPI.GetAnimeFullAsync(seasonFolderMalId.Value, cancellationToken).ConfigureAwait(false);
             }
 
             if (malId.HasValue && !forceNew)
             {
                 if (debug) _log.LogInformation("Returned malID: {malID} for type {type}", malId, info.GetType().ToString());
-                return (await JikanAPI.GetAnimeFullAsync(malId.Value, cancellationToken).ConfigureAwait(false));
+                return (await TenraiAPI.GetAnimeFullAsync(malId.Value, cancellationToken).ConfigureAwait(false));
             }
 
             if (debug)
@@ -100,7 +101,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList
 
             if (info is MovieInfo)
             {
-                return await JikanAPI.GetAnimeFullAsync(malId.Value, cancellationToken).ConfigureAwait(false);
+                return await TenraiAPI.GetAnimeFullAsync(malId.Value, cancellationToken).ConfigureAwait(false);
             }
 
             int conf = confidence ?? 100;
@@ -118,7 +119,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList
             if (malId.HasValue && (!forceNew || SearchResult))
             {
                 if (debug) _log.LogInformation("Returned MAL ID: {malID} for type {type}", malId, info.GetType().ToString());
-                return await JikanAPI.GetMangaFullAsync(malId.Value, cancellationToken).ConfigureAwait(false);
+                return await TenraiAPI.GetMangaFullAsync(malId.Value, cancellationToken).ConfigureAwait(false);
             }
 
             if (debug)
@@ -167,7 +168,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList
 
             if (debug) _log.LogInformation("Found MAL ID: {MalId}", malId);
 
-            return await JikanAPI.GetMangaFullAsync(malId.Value, cancellationToken).ConfigureAwait(false);
+            return await TenraiAPI.GetMangaFullAsync(malId.Value, cancellationToken).ConfigureAwait(false);
         }
     }
 }

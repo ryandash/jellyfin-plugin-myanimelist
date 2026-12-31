@@ -52,13 +52,13 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData
 
                 if (personType == PersonCreditType.Characters)
                 {
-                    var character = await JikanAPI.GetCharacterAsync(aid, cancellationToken).ConfigureAwait(false);
+                    var character = await TenraiAPI.GetCharacterAsync(aid, cancellationToken).ConfigureAwait(false);
 
                     mainImageUrl = character?.Images?.Image;
                 }
                 else
                 {
-                    var person = await JikanAPI.GetPersonAsync(aid, cancellationToken).ConfigureAwait(false);
+                    var person = await TenraiAPI.GetPersonAsync(aid, cancellationToken).ConfigureAwait(false);
 
                     mainImageUrl = person?.Images?.Image;
                 }
@@ -70,7 +70,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData
                     return Array.Empty<RemoteImageInfo>();
                 }
 
-                var manga = await JikanAPI.GetMangaFullAsync(aid, cancellationToken).ConfigureAwait(false);
+                var manga = await TenraiAPI.GetMangaFullAsync(aid, cancellationToken).ConfigureAwait(false);
                 mainImageUrl = manga?.Images?.Image;
             }
             else
@@ -78,7 +78,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData
                 if (!long.TryParse(malId, out var aid))
                     return Array.Empty<RemoteImageInfo>();
 
-                var anime = await JikanAPI.GetAnimeFullAsync(aid, cancellationToken).ConfigureAwait(false);
+                var anime = await TenraiAPI.GetAnimeFullAsync(aid, cancellationToken).ConfigureAwait(false);
 
                 mainImageUrl = anime?.Images?.Image;
             }

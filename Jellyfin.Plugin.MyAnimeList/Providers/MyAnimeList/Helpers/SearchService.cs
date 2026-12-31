@@ -33,7 +33,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
 
             int.TryParse(year, out int parsedYear);
 
-            var searchResults = await JikanAPI.SearchAnimeAsync(searchTitle, config.EnableNSFW, isMovie, parsedYear, cancellationToken).ConfigureAwait(false);
+            var searchResults = await TenraiAPI.SearchAnimeAsync(searchTitle, config.EnableNSFW, isMovie, parsedYear, cancellationToken).ConfigureAwait(false);
 
             if (enableDebug) _log.LogInformation("Found {Count} search results", searchResults.Count);
 
@@ -66,7 +66,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
                     if (similarity == 100)
                         return (anime.MalId, similarity);
 
-                    if (similarity >= 90 && similarity > bestSimilarity)
+                    if (similarity >= 88 && similarity > bestSimilarity)
                     {
                         bestSimilarity = similarity;
                         bestMalId = anime.MalId;
@@ -121,7 +121,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers
             if (enableDebug) _log.LogInformation("Normalized manga search using name: {name}", normalizedSearch);
 
             bool hasParsedYear = int.TryParse(year, out int parsedYear);
-            var searchResults = (await JikanAPI.SearchMangaAsync(searchTitle, enableNSFW, cancellationToken).ConfigureAwait(false)).ToList();
+            var searchResults = (await TenraiAPI.SearchMangaAsync(searchTitle, enableNSFW, cancellationToken).ConfigureAwait(false)).ToList();
 
             if (enableDebug) _log.LogInformation($"Found {searchResults.Count} manga search results");
 
