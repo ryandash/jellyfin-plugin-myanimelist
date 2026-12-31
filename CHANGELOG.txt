@@ -1,5 +1,21 @@
-9538f12 Remove "Special" check in Title
+165e078 Comment Out Backup URL
 
-- Remove check for the word "Special" in anime title which fixes anime such as https://myanimelist.net/anime/54852/Kikansha_no_Mahou_wa_Tokubetsu_desu
+- Comment out all Backup URL stuff relying on Tenrai API due to API breaking changes
 
-a74c31b Update manifest
+93303d1 Rename to Tenrai + Get all Search Result Pages
+
+- Rename some classes and variables to Tenrai instead of Jikan
+
+- Adjust search APIs to get all results instead of just the first page
+
+- Reduce similarity minimum to 88
+
+ae97152 Jikan C# to Tenrai C#
+
+- Change to using Tenrai exclusively. API changes broke old Jikan compatibility.
+
+- Adjust Anime Search to use year with API search instead of filtering results by year
+
+- Version bump
+
+9564e38 Update manifest
