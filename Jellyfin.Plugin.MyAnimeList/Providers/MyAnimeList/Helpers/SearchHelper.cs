@@ -5,7 +5,6 @@ using Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.Helpers;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
 using Microsoft.Extensions.Logging;
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 

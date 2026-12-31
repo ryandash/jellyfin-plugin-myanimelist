@@ -82,7 +82,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData
                     // request the corresponding MAL episode.
                     if (specialAnime.Episodes.GetValueOrDefault() == 1)
                     {
-                        episodeData = anime.toEpisodeData();
+                        episodeData = anime.ToEpisodeData();
                     }
                     else
                     {
@@ -131,7 +131,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData
                         {
                             Anime = await TenraiAPI.GetAnimeFullAsync(malId, cancellationToken).ConfigureAwait(false)
                         };
-                        episodeData = anime.toEpisodeData();
+                        episodeData = anime.ToEpisodeData();
                     }
                 }
             }
@@ -171,7 +171,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.MetaData
                 try
                 {
                     episodeData = (anime.Anime.Episodes == 1)
-                        ? anime.toEpisodeData()
+                        ? anime.ToEpisodeData()
                         : await TenraiAPI.GetAnimeEpisodeAsync(malId, episodeNumber, cancellationToken).ConfigureAwait(false);
                 }
                 catch (TenraiRequestException ex) when (ex.ApiError?.Status is not (HttpStatusCode.InternalServerError or HttpStatusCode.ServiceUnavailable))

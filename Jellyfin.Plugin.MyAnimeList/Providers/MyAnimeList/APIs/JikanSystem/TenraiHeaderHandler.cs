@@ -20,7 +20,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
             if (response is not null)
             {
-                var fullUrl = request.RequestUri.ToString();
+                var fullUrl = request.RequestUri?.AbsoluteUri;
 
                 DateTime? expiry = null;
 
@@ -31,7 +31,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
                     expiry = expiresHeader.Value.UtcDateTime;
                 }
 
-                if (expiry.HasValue)
+                if (expiry.HasValue && fullUrl is not null)
                 {
                     TenraiHttpMetadataStore.SetExpiry(fullUrl, expiry.Value);
                 }

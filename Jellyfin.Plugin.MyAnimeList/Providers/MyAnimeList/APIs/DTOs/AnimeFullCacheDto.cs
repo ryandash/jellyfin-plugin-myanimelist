@@ -142,7 +142,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.DTOs
                 MalId = malId,
                 Url = Normalize(url),
                 Images = ImagesSetDto.From(images),
-                TrailerUrl = trailer.Url,
+                TrailerUrl = trailer?.Url,
                 Titles = titles?.Select(TitleEntryDto.From).ToList(),
                 Type = Normalize(type),
                 Episodes = episodes,

@@ -38,9 +38,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
 
         private static DateTime GetExpiry(string url)
         {
-            return TenraiHttpMetadataStore.TryGetExpiry(url, out var exp)
-                ? exp
-                : DateTime.UtcNow.Add(BackupExpiry);
+            return TenraiHttpMetadataStore.TryGetExpiry(url, new Uri(_primaryUrl, UriKind.Absolute), out var expiry) ? expiry : DateTime.UtcNow.Add(BackupExpiry);
         }
 
         private sealed class JikanResult<T>
@@ -403,7 +401,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         // SEARCH METHODS
         public static async Task<List<AnimeFullCacheDto>> SearchAnimeAsync(string query, bool nsfw, bool isMovie, int year, CancellationToken token)
         {
-            var key = Keys.SearchAnime(query, nsfw, isMovie);
+            var key = Keys.SearchAnime(query, nsfw, isMovie, year);
 
             var cached = Cache.Get<List<long>>(key);
             if (cached is not null)

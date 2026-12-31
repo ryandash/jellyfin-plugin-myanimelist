@@ -7,10 +7,11 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
     {
         private static readonly ConcurrentDictionary<string, DateTime> _expiry = new();
 
-        public static void SetExpiry(string url, DateTime value)
-            => _expiry[url] = value;
+        public static void SetExpiry(string url, DateTime value) => _expiry[url] = value;
 
-        public static bool TryGetExpiry(string url, out DateTime value)
-            => _expiry.TryGetValue(url, out value);
+        public static bool TryGetExpiry(string url, Uri baseAddress, out DateTime value)
+        {
+            return _expiry.TryGetValue(new Uri(baseAddress, url).AbsoluteUri, out value);
+        }
     }
 }

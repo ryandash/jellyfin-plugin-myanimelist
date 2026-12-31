@@ -28,7 +28,7 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.JikanSystem
         public static string AnimeEpisode(long id, int ep) => $"episode:{id}:{ep}";
         public static string AnimeEpisodesPage(long id, int page) => $"episodes:{id}:{page}";
         public static string Person(long id) => $"person:{id}";
-        public static string SearchAnime(string query, bool nsfw, bool isMovie) => $"search:anime:{NormalizeQuery(query)}:{nsfw}:{isMovie}";
+        public static string SearchAnime(string query, bool nsfw, bool isMovie, int year) => $"search:anime:{NormalizeQuery(query)}:{nsfw}:{isMovie}:{year}";
         public static string SearchManga(string query, bool nsfw) => $"search:manga:{NormalizeQuery(query)}:{nsfw}";
         public static string SearchCharacter(string query) => $"search:character:{NormalizeQuery(query)}";
         public static string SearchPerson(string query) => $"search:person:{NormalizeQuery(query)}";

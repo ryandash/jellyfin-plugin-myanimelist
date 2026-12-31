@@ -19,8 +19,10 @@ namespace Jellyfin.Plugin.MyAnimeList.Providers.MyAnimeList.APIs.DTOs
 
         public static List<RelatedEntryDto> FilterRelations(ICollection<RelatedEntry> relations)
         {
-            return relations.Where(r => r is not null && AllowedTypes.Contains(r.Relation))
-                    .Select(From).ToList() ?? Empty;
+            if (relations is null || relations.Count == 0)
+                return Empty;
+
+            return relations.Where(r => r is not null && AllowedTypes.Contains(r.Relation)).Select(From).Where(r => r is not null).ToList();
         }
 
         internal static RelatedEntryDto From(RelatedEntry entry)
